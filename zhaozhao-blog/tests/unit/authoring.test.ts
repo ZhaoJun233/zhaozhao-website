@@ -36,11 +36,13 @@ describe("database-backed authoring", () => {
     const wrangler = JSON.parse(readFileSync(resolve(appRoot, "wrangler.jsonc"), "utf8"));
     expect(wrangler).toMatchObject({
       name: "zhaozhao-website",
-      compatibility_date: "2026-07-17",
       compatibility_flags: ["nodejs_compat"],
       d1_databases: [{ binding: "DB", database_name: "zhaozhao-blog" }],
       kv_namespaces: [{ binding: "MEDIA" }],
     });
+    // Workers enables nodejs_compat v2 (the newest Node.js compatibility level)
+    // by default from this compatibility date on; keep the Worker on or after it.
+    expect(wrangler.compatibility_date >= "2026-08-04").toBe(true);
     expect(wrangler.assets.directory).toBe("./dist");
   });
 
