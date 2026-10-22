@@ -84,7 +84,17 @@ Cloudflare Workers Builds 可连接 `ZhaoJun233/zhaozhao-website`：
 - Build command：`npm run build`
 - Deploy command：`npx wrangler deploy`
 - Root directory：`zhaozhao-blog`
-- Node.js：使用 Cloudflare 当前受支持的 LTS 版本
+- Node.js：使用 Cloudflare 当前受支持的 LTS 版本（仅影响构建；运行时 Node.js 兼容级别由 `compatibility_date` 决定，见下）
+
+### 运行时 Node.js 兼容级别
+
+Worker 运行时的 Node.js 兼容级别由 `wrangler.jsonc` 的 `compatibility_date` 决定，而不是由构建用的 Node.js 版本决定：
+
+- `compatibility_date` ≥ `2026-08-04`：Workers 默认启用 `nodejs_compat` 与 `nodejs_compat_v2`，Node.js 内置模块与 polyfill 无需额外配置，这也是当前使用的最新级别。
+- `2024-09-23` ~ `2026-08-03`：`nodejs_compat` 会启用 v2；加 `no_nodejs_compat_v2` 可退回 v1。
+- ≤ `2024-09-22`：需要同时写 `nodejs_compat` 和 `nodejs_compat_v2`。
+
+升级步骤：更新 `compatibility_date` 后执行 `npm run cf:typegen`、`npm test`、`npm run build`，再 `npx wrangler deploy`。升级前请对照 [Compatibility flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/) 中两个日期之间新增的默认 flag，确认没有影响本项目。`tests/unit/authoring.test.ts` 会断言该日期不早于 v2 默认启用的门槛。
 
 在 Cloudflare 项目设置中确认 D1、KV 绑定和两个管理员 Secrets 已存在。
 
