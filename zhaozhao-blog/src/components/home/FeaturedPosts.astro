@@ -73,9 +73,15 @@ const layout = resolveHomePostLayout(posts.length);
     top: clamp(3.4rem, 7vw, 5.6rem);
     right: max(1.4rem, calc((100vw - var(--content-width, 1180px)) / 2 - 4.2rem));
     color: transparent;
-    -webkit-text-stroke: 1px #63949c;
-    font-family: var(--font-display, "Iowan Old Style", "Noto Serif SC", serif);
-    font-size: clamp(1.6rem, 2.3vw, 2.15rem);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-accent) 26%, transparent),
+      color-mix(in srgb, var(--color-pink) 18%, transparent)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    font-family: var(--font-display, "Noto Serif SC", serif);
+    font-size: clamp(1.65rem, 2.3vw, 2.2rem);
     font-weight: 600;
     letter-spacing: 0.42em;
     line-height: 1;
@@ -97,10 +103,12 @@ const layout = resolveHomePostLayout(posts.length);
 
   .section-heading {
     display: flex;
+    inline-size: 100%;
+    max-inline-size: none;
     align-items: end;
     justify-content: space-between;
     gap: 2rem;
-    margin-bottom: clamp(2rem, 4vw, 3.35rem);
+    margin-bottom: clamp(2rem, 4vw, 3.2rem);
   }
 
   .section-kicker {
@@ -108,9 +116,9 @@ const layout = resolveHomePostLayout(posts.length);
     align-items: center;
     gap: 0.75rem;
     margin: 0 0 0.6rem;
-    color: var(--color-accent, #087f8c);
-    font-size: 0.68rem;
-    font-weight: 750;
+    color: var(--color-accent);
+    font-size: 0.7rem;
+    font-weight: 740;
     letter-spacing: 0.16em;
     text-transform: uppercase;
   }
@@ -123,37 +131,47 @@ const layout = resolveHomePostLayout(posts.length);
   }
 
   .section-kicker span {
-    color: var(--color-text-muted, #718087);
+    color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
   }
 
   h2 {
-    max-width: 13ch;
+    max-width: none;
     margin: 0;
-    font-family: var(--font-display, "Iowan Old Style", "Noto Serif SC", serif);
-    font-size: clamp(2rem, 4.2vw, 3.45rem);
-    font-weight: 600;
-    letter-spacing: -0.04em;
-    line-height: 1.14;
+    font-family: var(--font-display, "Noto Serif SC", serif);
+    font-size: clamp(1.9rem, 3.6vw, 3rem);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    line-height: 1.18;
+    text-wrap: pretty;
   }
 
   .section-link {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
-    gap: 0.65rem;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--color-border, #c9d4d7);
-    color: var(--color-text, #172b34);
-    font-size: 0.78rem;
-    font-weight: 680;
-    letter-spacing: 0.035em;
+    gap: 0.55rem;
+    padding: 0.48rem 0.9rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    font-size: 0.8rem;
+    font-weight: 660;
+    letter-spacing: 0.02em;
     text-decoration: none;
-    transition: border-color 180ms ease, color 180ms ease;
+    transition:
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      transform var(--transition-fast),
+      box-shadow var(--transition-fast);
   }
 
   .section-link:hover {
-    border-color: var(--color-accent, #087f8c);
-    color: var(--color-accent, #087f8c);
+    border-color: var(--color-accent);
+    color: var(--color-accent-strong);
+    box-shadow: 0 6px 18px rgb(15 126 136 / 10%);
+    transform: translateY(-1px);
   }
 
   .posts-layout {
@@ -206,7 +224,7 @@ const layout = resolveHomePostLayout(posts.length);
     height: 100%;
   }
 
-  /* 三列网格中的卡片统一为「图上文下」的杂志式结构，与两列 pair 卡片保持同一视觉语言。 */
+  /* 三列网格中的卡片统一为「图上文下」的杂志式结构，严格等高封面与底部标签对齐。 */
   .posts-layout--grid :global(.post-card--standard) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
@@ -214,12 +232,30 @@ const layout = resolveHomePostLayout(posts.length);
   }
 
   .posts-layout--grid :global(.post-card--standard .post-card__media) {
-    aspect-ratio: 16 / 9;
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+  }
+
+  .posts-layout--grid :global(.post-card--standard .post-card__media img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 
   .posts-layout--grid :global(.post-card--standard .post-card__content) {
+    display: flex;
+    flex-direction: column;
     justify-content: flex-start;
-    padding: clamp(1.15rem, 2.2vw, 1.6rem);
+    height: 100%;
+    padding: clamp(1.2rem, 2.2vw, 1.55rem);
+  }
+
+  .posts-layout--grid :global(.post-card--standard .tag-list) {
+    margin-top: auto;
+    padding-top: 0.65rem;
   }
 
   .empty-state {
@@ -257,16 +293,14 @@ const layout = resolveHomePostLayout(posts.length);
 
     .section-heading {
       align-items: start;
+      flex-direction: column;
+      gap: 1rem;
       margin-bottom: 1.75rem;
     }
 
     .section-link {
-      margin-top: 1.7rem;
-      font-size: 0;
-    }
-
-    .section-link span {
-      font-size: 1rem;
+      margin-top: 0;
+      font-size: 0.78rem;
     }
 
     .supporting-posts {

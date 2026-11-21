@@ -41,6 +41,16 @@ function initializeCodeCopy(article: HTMLElement): void {
     const code = block.querySelector<HTMLElement>("code");
     if (!code) return;
 
+    const languageMatch = code.className.match(/language-([a-z0-9+#-]+)/i);
+    const languageLabel = (languageMatch?.[1] ?? "code").toUpperCase();
+
+    const bar = document.createElement("div");
+    bar.className = "code-block-bar";
+
+    const lang = document.createElement("span");
+    lang.className = "code-block-lang";
+    lang.textContent = languageLabel;
+
     const button = document.createElement("button");
     button.type = "button";
     button.className = "code-copy-button";
@@ -51,14 +61,17 @@ function initializeCodeCopy(article: HTMLElement): void {
       const result = await copyText(code.textContent ?? "");
       const message = result === "copied" ? "已复制" : "复制失败";
       button.textContent = message;
+      button.dataset.copied = String(result === "copied");
       announce(result === "copied" ? "代码已复制到剪贴板" : "代码复制失败");
 
       window.setTimeout(() => {
         button.textContent = "复制代码";
+        delete button.dataset.copied;
       }, 1800);
     });
 
-    block.prepend(button);
+    bar.append(lang, button);
+    block.prepend(bar);
   });
 }
 
@@ -102,7 +115,7 @@ function initializeProgress(article: HTMLElement, signal: AbortSignal): () => vo
     const nextValue = value.toFixed(4);
     const nextPercent = String(Math.round(value * 100));
     if (nextValue !== lastValue) {
-      document.documentElement.style.setProperty("--reading-progress", nextValue);
+      progress.style.setProperty("--reading-progress", nextValue);
       lastValue = nextValue;
     }
     if (nextPercent !== lastPercent) {
@@ -134,11 +147,12 @@ function initializeProgress(article: HTMLElement, signal: AbortSignal): () => vo
 }
 
 function initializeTableOfContents(article: HTMLElement, signal: AbortSignal): () => void {
-  const links = [...article.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")];
+  const tocLinks = [...article.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")].map(
+    (link) => ({ link, id: decodeURIComponent(link.hash.slice(1)) }),
+  );
   const headings = [...new Set(
-    links
-      .map((link) => decodeURIComponent(link.hash.slice(1)))
-      .map((id) => document.getElementById(id))
+    tocLinks
+      .map(({ id }) => document.getElementById(id))
       .filter((heading): heading is HTMLElement => heading !== null),
   )];
   if (headings.length === 0) return () => undefined;
@@ -146,9 +160,10 @@ function initializeTableOfContents(article: HTMLElement, signal: AbortSignal): (
   let headingOffsets: Array<{ id: string; top: number }> = [];
   let activeId = "";
   const measureHeadings = (): void => {
+    const scrollY = window.scrollY;
     headingOffsets = headings.map((heading) => ({
       id: heading.id,
-      top: heading.getBoundingClientRect().top + window.scrollY,
+      top: heading.getBoundingClientRect().top + scrollY,
     }));
   };
 
@@ -160,12 +175,12 @@ function initializeTableOfContents(article: HTMLElement, signal: AbortSignal): (
     if (active.id === activeId) return;
     activeId = active.id;
 
-    links.forEach((link) => {
-      const isActive = decodeURIComponent(link.hash.slice(1)) === activeId;
+    for (const { link, id } of tocLinks) {
+      const isActive = id === activeId;
       link.toggleAttribute("data-active", isActive);
       if (isActive) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");
-    });
+    }
   };
 
   let frame = 0;

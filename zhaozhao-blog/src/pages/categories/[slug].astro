@@ -66,19 +66,19 @@ const posts = sortPostEntries(
 
 <style>
   .term-page {
-    padding-block: clamp(6.5rem, 12vw, 10rem) clamp(4.5rem, 9vw, 8rem);
+    padding-block: clamp(4.5rem, 8.5vw, 7rem) clamp(4.5rem, 9vw, 7.5rem);
   }
 
   .term-shell {
-    max-width: min(62rem, calc(100% - 2rem));
+    max-width: min(64rem, calc(100% - 2rem));
   }
 
   .breadcrumb {
     display: flex;
     flex-wrap: wrap;
     gap: 0.55rem;
-    color: var(--color-text-muted, color-mix(in srgb, currentColor 65%, transparent));
-    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
   }
 
   .breadcrumb a {
@@ -87,7 +87,7 @@ const posts = sortPostEntries(
   }
 
   .breadcrumb a:hover {
-    color: var(--color-accent-cyan, #087f8c);
+    color: var(--color-accent-strong);
   }
 
   .term-heading {
@@ -95,19 +95,19 @@ const posts = sortPostEntries(
     align-items: end;
     justify-content: space-between;
     gap: 2rem;
-    margin: clamp(2.3rem, 6vw, 4.5rem) 0 clamp(2.8rem, 7vw, 5rem);
-    padding-bottom: clamp(1.8rem, 4vw, 2.8rem);
-    border-bottom: 1px solid var(--color-border, color-mix(in srgb, currentColor 18%, transparent));
+    margin: clamp(1.6rem, 4vw, 2.8rem) 0 clamp(2.2rem, 5vw, 3.6rem);
+    padding-bottom: clamp(1.5rem, 3.5vw, 2.2rem);
+    border-bottom: 1px solid var(--color-border);
   }
 
   .term-heading h1 {
-    max-width: 16ch;
+    max-width: none;
     margin: 0.25rem 0 0;
-    font-family: var(--font-display, ui-serif, "Noto Serif SC", serif);
-    font-size: clamp(2.7rem, 8vw, 6rem);
-    font-weight: 620;
-    letter-spacing: -0.04em;
-    line-height: 1;
+    font-family: var(--font-display, "Noto Serif SC", serif);
+    font-size: clamp(2.2rem, 5vw, 3.85rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
     overflow-wrap: anywhere;
   }
 

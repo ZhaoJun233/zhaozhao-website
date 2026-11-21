@@ -29,6 +29,7 @@ const profileDetails = [
         src={artwork.imageUrl}
         alt={artwork.alt}
         loading="eager"
+        decoding="async"
         fetchpriority="high"
       />
       <div class="about-artwork__veil" aria-hidden="true"></div>
@@ -207,8 +208,11 @@ const profileDetails = [
   }
 
   .about-artwork figcaption > span {
+    padding: 0.28rem 0.72rem;
+    border-radius: var(--radius-pill);
+    background: rgb(16 24 40 / 68%);
     font-family: var(--font-serif);
-    font-size: 0.83rem;
+    font-size: 0.82rem;
     font-style: italic;
     letter-spacing: 0.04em;
   }
@@ -217,15 +221,21 @@ const profileDetails = [
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    color: rgb(255 255 255 / 84%);
-    font-size: 0.68rem;
-    font-weight: 680;
+    padding: 0.3rem 0.78rem;
+    border: 1px solid rgb(255 255 255 / 26%);
+    border-radius: var(--radius-pill);
+    background: rgb(16 24 40 / 74%);
+    color: #f4f9fa;
+    font-size: 0.7rem;
+    font-weight: 660;
     text-decoration: none;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
   }
 
   .about-artwork figcaption a:hover {
+    border-color: rgb(255 255 255 / 54%);
+    background: rgb(16 24 40 / 80%);
     color: #fff;
-    text-decoration: underline;
   }
 
   .about-profile {
@@ -236,11 +246,12 @@ const profileDetails = [
     align-items: end;
     gap: clamp(1.4rem, 4vw, 3rem);
     margin-block-start: clamp(-5.5rem, -7vw, -3.75rem);
-    padding: clamp(1.35rem, 4vw, 2.5rem);
-    border: 1px solid var(--color-border);
-    background: color-mix(in srgb, var(--color-bg-elevated) 94%, transparent);
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border: 1px solid var(--glass-border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--glass-bg-strong);
     box-shadow: var(--shadow-float);
-    backdrop-filter: blur(18px);
+    backdrop-filter: var(--glass-blur);
   }
 
   .about-profile__avatar {
@@ -249,13 +260,15 @@ const profileDetails = [
     justify-self: start;
     padding: 0.35rem;
     border: 1px solid var(--color-border);
+    border-radius: calc(var(--radius-card) + 4px);
     background: var(--color-surface-raised);
     box-shadow: var(--shadow-card);
   }
 
   .about-profile__avatar :global(img) {
-    inline-size: clamp(7rem, 13vw, 11rem);
-    block-size: clamp(7rem, 13vw, 11rem);
+    inline-size: clamp(7rem, 13vw, 10.5rem);
+    block-size: clamp(7rem, 13vw, 10.5rem);
+    border-radius: var(--radius-card);
     object-fit: cover;
   }
 
@@ -269,10 +282,10 @@ const profileDetails = [
 
   .about-profile h1 {
     margin: 0;
-    font-size: clamp(3rem, 8vw, 6.5rem);
-    font-weight: 610;
-    letter-spacing: -0.06em;
-    line-height: 0.95;
+    font-size: clamp(2.6rem, 6.2vw, 4.75rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.02;
   }
 
   .about-profile__bio {
@@ -589,6 +602,7 @@ const profileDetails = [
       grid-template-columns: 1fr;
       align-items: start;
       margin-block-start: -3rem;
+      backdrop-filter: none;
     }
 
     .about-profile__avatar :global(img) {

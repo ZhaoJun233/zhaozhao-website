@@ -103,6 +103,7 @@ function initializeHomeWeatherMusic(): void {
     hasWeatherSnapshot = true;
     lastWeatherSuccess = Date.now();
     weatherPanel?.setAttribute("aria-busy", "false");
+    window.dispatchEvent(new CustomEvent("site:weather-snapshot", { detail: snapshot }));
   };
 
   const showWeatherFailure = () => {

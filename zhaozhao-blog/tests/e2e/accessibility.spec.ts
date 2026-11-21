@@ -37,6 +37,22 @@ test("主题选择会持久化且保持正确的颜色模式", async ({ page }) 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
+for (const [label, path] of representativePages.slice(0, 5)) {
+  test(`${label}在深色模式下没有自动检测到的 WCAG A/AA 问题`, async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("zhaozhao-theme", "dark");
+    });
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.waitForTimeout(1600);
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+
+    expect(results.violations).toEqual([]);
+  });
+}
+
 test("后台页面内容设置没有自动检测到的 WCAG A/AA 问题", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-1440", "认证后台检查只执行一次。");
 

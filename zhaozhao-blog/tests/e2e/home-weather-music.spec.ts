@@ -382,21 +382,19 @@ test("Hero drawer defaults responsively and exposes an accessible toggle", async
   }
 
   await expect.poll(async () => ({
-    toggle: await toggle.evaluate((element) => getComputedStyle(element).backgroundColor),
-    panel: await panel.evaluate((element) => getComputedStyle(element).backgroundColor),
+    toggleBg: await toggle.evaluate((element) => getComputedStyle(element).backgroundColor),
+    panelBg: await panel.evaluate((element) => getComputedStyle(element).backgroundColor),
+    panelOverflowY: await panel.evaluate((element) => getComputedStyle(element).overflowY),
   })).toEqual({
-    toggle: "rgba(0, 0, 0, 0)",
-    panel: "rgba(0, 0, 0, 0)",
+    toggleBg: expect.not.stringMatching(/^rgba\(0,\s*0,\s*0,\s*0\)$/),
+    panelBg: expect.not.stringMatching(/^rgba\(0,\s*0,\s*0,\s*0\)$/),
+    panelOverflowY: "hidden",
   });
 
   const musicHeading = page.locator(".now-music__heading h2");
-  await expect.poll(async () => musicHeading.evaluate((element) => ({
-    color: getComputedStyle(element).color,
-    textShadow: getComputedStyle(element).textShadow,
-  }))).toEqual({
-    color: "rgb(11, 72, 83)",
-    textShadow: "rgb(255, 255, 255) 0px 1px 0px, rgba(255, 255, 255, 0.9) 0px 0px 12px",
-  });
+  await expect(musicHeading).toBeVisible();
+  await expect.poll(async () => musicHeading.evaluate((element) => getComputedStyle(element).textShadow))
+    .toBe("none");
 });
 
 test("stored Hero drawer preference overrides the desktop default", async ({

@@ -38,10 +38,14 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
 )}
 
 <style>
+  .toc {
+    block-size: 100%;
+  }
+
   .toc__desktop {
     position: sticky;
     inset-block-start: calc(var(--header-height) + 2rem);
-    padding-inline-start: 1.15rem;
+    padding-inline-start: 1rem;
     border-inline-start: 1px solid var(--color-border);
   }
 
@@ -55,16 +59,16 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
   }
 
   .toc h2 {
-    margin: 0 0 1rem;
+    margin: 0 0 0.9rem;
     font-family: var(--font-sans);
     font-size: 0.84rem;
-    font-weight: 760;
+    font-weight: 740;
     letter-spacing: 0.04em;
   }
 
   .toc ol {
     display: grid;
-    gap: 0.42rem;
+    gap: 0.25rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -75,21 +79,26 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
   }
 
   .toc__depth-3 {
-    padding-inline-start: 0.8rem;
+    padding-inline-start: 0.75rem;
   }
 
   .toc__depth-4 {
-    padding-inline-start: 1.5rem;
+    padding-inline-start: 1.4rem;
   }
 
   .toc a {
+    position: relative;
     display: block;
-    padding-block: 0.14rem;
+    padding: 0.26rem 0.5rem;
+    border-radius: var(--radius-sm);
     color: var(--color-text-muted);
-    font-size: 0.76rem;
-    line-height: 1.55;
+    font-size: 0.78rem;
+    line-height: 1.5;
     text-decoration: none;
-    transition: color var(--transition-fast), transform var(--transition-fast);
+    transition:
+      color var(--transition-fast),
+      background-color var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .toc a:hover,
@@ -98,8 +107,18 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
   }
 
   .toc a[data-active] {
-    font-weight: 720;
-    transform: translateX(0.22rem);
+    background: color-mix(in srgb, var(--color-accent-soft) 52%, transparent);
+    font-weight: 680;
+  }
+
+  .toc__desktop a[data-active]::before {
+    position: absolute;
+    inset-block: 0.28rem;
+    inset-inline-start: calc(-1rem - 1.5px);
+    inline-size: 2.5px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--color-accent), var(--color-pink));
+    content: "";
   }
 
   .toc__mobile {

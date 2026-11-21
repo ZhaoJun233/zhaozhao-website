@@ -20,7 +20,10 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 >
   <section class="guestbook-hero" aria-labelledby="guestbook-title">
     <div class="site-container guestbook-hero__inner" data-reveal>
-      <div class="guestbook-hero__number" aria-hidden="true">{hero.badge}</div>
+      <div class="guestbook-hero__number" aria-hidden="true">
+        <span>{hero.badge === hero.title ? "ECHO" : hero.badge}</span>
+        {hero.badge === hero.title && <small>海风回声</small>}
+      </div>
       <div>
         <p class="eyebrow">{hero.eyebrow}</p>
         <h1 id="guestbook-title">{hero.title}</h1>
@@ -86,11 +89,11 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
   .guestbook-hero {
     position: relative;
-    padding-block: clamp(4.5rem, 10vw, 8rem) clamp(4rem, 8vw, 6rem);
+    padding-block: clamp(3.5rem, 7vw, 5.75rem) clamp(3rem, 6vw, 4.75rem);
     border-block-end: 1px solid var(--color-border);
     background:
-      radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--color-pink-soft) 76%, transparent), transparent 25rem),
-      linear-gradient(120deg, color-mix(in srgb, var(--color-accent-soft) 52%, transparent), transparent 48%);
+      radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--color-pink-soft) 72%, transparent), transparent 25rem),
+      linear-gradient(120deg, color-mix(in srgb, var(--color-accent-soft) 50%, transparent), transparent 48%);
   }
 
   .guestbook-hero::after {
@@ -110,29 +113,45 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
     grid-template-columns: auto minmax(0, 48rem);
     align-items: center;
     justify-content: start;
-    gap: clamp(2rem, 7vw, 6rem);
+    gap: clamp(1.75rem, 5.5vw, 4.5rem);
   }
 
   .guestbook-hero__number {
-    display: grid;
-    inline-size: clamp(7rem, 16vw, 12rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    inline-size: clamp(6.4rem, 12vw, 8.8rem);
     aspect-ratio: 1;
-    place-items: center;
-    border: 1px solid color-mix(in srgb, var(--color-accent) 32%, var(--color-border));
+    border: 1px solid color-mix(in srgb, var(--color-accent) 30%, var(--color-border));
     border-radius: 50%;
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-card);
     color: var(--color-accent-strong);
     font-family: var(--font-serif);
-    font-size: clamp(1.2rem, 3vw, 1.8rem);
-    line-height: 1.25;
     text-align: center;
+  }
+
+  .guestbook-hero__number span {
+    font-size: clamp(1rem, 2vw, 1.3rem);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+  }
+
+  .guestbook-hero__number small {
+    color: var(--color-pink-strong);
+    font-family: var(--font-sans);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
   }
 
   .guestbook-hero h1 {
     margin: 0;
-    font-size: clamp(3.2rem, 9vw, 7rem);
-    font-weight: 610;
-    letter-spacing: -0.06em;
-    line-height: 0.95;
+    font-size: clamp(2.4rem, 5.5vw, 4.1rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
   }
 
   .guestbook-hero__inner > div:last-child > p:last-child {
@@ -225,10 +244,12 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
   .guestbook-form {
     display: grid;
-    gap: 1rem;
-    padding: clamp(1.2rem, 4vw, 2rem);
+    gap: 1.05rem;
+    padding: clamp(1.35rem, 3.8vw, 2.1rem);
     border: 1px solid var(--color-border);
-    background: color-mix(in srgb, var(--color-surface-raised) 92%, transparent);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-card);
   }
 
   .guestbook-form__grid {
@@ -239,25 +260,34 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
   .guestbook-form label:not(.guestbook-honeypot) {
     display: grid;
-    gap: 0.4rem;
+    gap: 0.42rem;
   }
 
   .guestbook-form label span {
     color: var(--color-text-soft);
-    font-size: 0.7rem;
-    font-weight: 720;
+    font-size: 0.74rem;
+    font-weight: 680;
   }
 
   .guestbook-form input,
   .guestbook-form textarea {
     inline-size: 100%;
-    padding: 0.75rem 0.8rem;
+    padding: 0.78rem 0.9rem;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-control);
-    background: var(--color-bg-elevated);
+    background: var(--color-bg);
     color: var(--color-text);
     font: inherit;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+  }
+
+  .guestbook-form input:focus,
+  .guestbook-form textarea:focus {
+    border-color: var(--color-accent);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-focus);
+    outline: none;
   }
 
   .guestbook-form textarea {
@@ -309,13 +339,13 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
   .guestbook-messages > header .eyebrow { grid-column: 1 / -1; }
   .guestbook-messages h3 { margin: 0; font-size: clamp(1.4rem, 3vw, 2rem); }
   .guestbook-messages > header > span { color: var(--color-text-muted); font-size: 0.7rem; }
-  .guestbook-messages ol { margin: 0; padding: 0; list-style: none; }
-  .guestbook-messages li { padding-block: 1.4rem; border-block-end: 1px solid var(--color-border); }
+  .guestbook-messages ol { display: grid; gap: 0.85rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+  .guestbook-messages li { padding: 1.15rem 1.3rem; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface-raised); box-shadow: var(--shadow-card); }
   .guestbook-messages li > div { display: flex; align-items: baseline; gap: 0.75rem; }
-  .guestbook-messages li > div > span { color: var(--color-pink); font-family: var(--font-serif); font-size: 0.65rem; }
-  .guestbook-messages li strong, .guestbook-messages li a { font-size: 0.82rem; }
-  .guestbook-messages time { margin-inline-start: auto; color: var(--color-text-muted); font-size: 0.65rem; }
-  .guestbook-messages li p { margin: 0.75rem 0 0 2rem; color: var(--color-text-soft); font-size: 0.82rem; line-height: 1.8; white-space: pre-wrap; }
+  .guestbook-messages li > div > span { color: var(--color-pink); font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; }
+  .guestbook-messages li strong, .guestbook-messages li a { font-size: 0.88rem; }
+  .guestbook-messages time { margin-inline-start: auto; color: var(--color-text-muted); font-size: 0.7rem; }
+  .guestbook-messages li p { margin: 0.65rem 0 0; color: var(--color-text-soft); font-size: 0.88rem; line-height: 1.82; white-space: pre-wrap; }
   .guestbook-empty { padding: 2rem 0; color: var(--color-text-muted); font-size: 0.78rem; }
 
   @media (max-width: 760px) {

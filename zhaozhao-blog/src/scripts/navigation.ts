@@ -8,15 +8,24 @@ const focusableSelector = [
 ].join(",");
 
 let headerFrame = 0;
+let cachedHeader: HTMLElement | null = null;
+let cachedBackToTop: HTMLButtonElement | null = null;
 let activeNavigation: HTMLElement | undefined;
 let cleanupActiveNavigation: (() => void) | undefined;
 
 function updateHeader(): void {
   headerFrame = 0;
-  const header = document.querySelector<HTMLElement>("[data-site-header]");
-  if (!header) return;
-  const scrolled = String(window.scrollY > 24);
-  if (header.dataset.scrolled !== scrolled) header.dataset.scrolled = scrolled;
+  const scrollY = window.scrollY;
+  const header = cachedHeader?.isConnected ? cachedHeader : (cachedHeader = document.querySelector<HTMLElement>("[data-site-header]"));
+  if (header) {
+    const scrolled = String(scrollY > 24);
+    if (header.dataset.scrolled !== scrolled) header.dataset.scrolled = scrolled;
+  }
+  const backToTop = cachedBackToTop?.isConnected ? cachedBackToTop : (cachedBackToTop = document.querySelector<HTMLButtonElement>("[data-back-to-top]"));
+  if (backToTop) {
+    const visible = String(scrollY > 460);
+    if (backToTop.dataset.visible !== visible) backToTop.dataset.visible = visible;
+  }
 }
 
 function scheduleHeaderUpdate(): void {
@@ -27,9 +36,20 @@ function scheduleHeaderUpdate(): void {
 window.addEventListener("scroll", scheduleHeaderUpdate, { passive: true });
 
 function initializeNavigation(): void {
+  cachedHeader = document.querySelector<HTMLElement>("[data-site-header]");
+  cachedBackToTop = document.querySelector<HTMLButtonElement>("[data-back-to-top]");
   const navigation = document.querySelector<HTMLElement>("[data-mobile-nav]");
   const panel = navigation?.querySelector<HTMLElement>("[data-nav-panel]");
   const trigger = document.querySelector<HTMLButtonElement>("[data-nav-trigger]");
+  const backToTop = cachedBackToTop;
+
+  if (backToTop && backToTop.dataset.bound !== "true") {
+    backToTop.dataset.bound = "true";
+    backToTop.addEventListener("click", () => {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    });
+  }
 
   updateHeader();
   if (navigation && navigation === activeNavigation) return;

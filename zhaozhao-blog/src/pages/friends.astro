@@ -47,11 +47,17 @@ const { hero, invitation, links: friends } = friendsContent;
                 rel="noreferrer noopener nofollow"
                 aria-label={`访问友链：${friend.name}`}
               >
-                <span class="friend-card__number" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+                <div class="friend-card__head">
+                  <span class="friend-card__avatar" aria-hidden="true">
+                    {Array.from(friend.name)[0] ?? "✦"}
+                  </span>
+                  <span class="friend-card__number" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </div>
                 <div>
                   <h3>{friend.name}</h3>
+                  <p class="friend-card__host">{new URL(friend.url).hostname.replace(/^www\./, "")}</p>
                   <p>{friend.description}</p>
                 </div>
                 <ul aria-label={`${friend.name} 兴趣`}>
@@ -90,7 +96,7 @@ const { hero, invitation, links: friends } = friendsContent;
 
   .friends-hero {
     position: relative;
-    padding-block: clamp(4.5rem, 10vw, 8rem) clamp(4rem, 8vw, 6rem);
+    padding-block: clamp(3.5rem, 7vw, 5.75rem) clamp(3rem, 6vw, 4.75rem);
     border-block-end: 1px solid var(--color-border);
     overflow: hidden;
   }
@@ -110,29 +116,30 @@ const { hero, invitation, links: friends } = friendsContent;
 
   .friends-hero__inner {
     display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(17rem, 0.55fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.65fr);
     align-items: end;
-    gap: clamp(2rem, 8vw, 8rem);
+    gap: clamp(2rem, 6vw, 6rem);
   }
 
   .friends-hero h1 {
-    max-inline-size: 15ch;
+    max-inline-size: none;
     margin: 0;
-    font-size: clamp(2.65rem, 7vw, 5.8rem);
-    font-weight: 610;
-    letter-spacing: -0.05em;
-    line-height: 1.05;
+    font-size: clamp(2.15rem, 4.8vw, 3.75rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    text-wrap: pretty;
   }
 
   .friends-hero__inner > p {
-    margin: 0 0 0.35rem;
+    margin: 0 0 0.25rem;
     color: var(--color-text-muted);
-    font-size: 0.88rem;
-    line-height: 1.9;
+    font-size: 0.9rem;
+    line-height: 1.85;
   }
 
   .friends-directory {
-    padding-block: clamp(3rem, 7vw, 5rem) clamp(5rem, 11vw, 8.5rem);
+    padding-block: clamp(2.75rem, 6vw, 4.5rem) clamp(4.5rem, 9vw, 7.5rem);
   }
 
   .friends-notice {
@@ -141,10 +148,12 @@ const { hero, invitation, links: friends } = friendsContent;
     align-items: center;
     gap: 1rem;
     max-inline-size: 48rem;
-    margin-block-end: clamp(2rem, 5vw, 3.5rem);
-    padding: 1rem 1.15rem;
-    border-inline-start: 3px solid var(--color-accent);
-    background: color-mix(in srgb, var(--color-accent-soft) 58%, transparent);
+    margin-block-end: clamp(2rem, 4.5vw, 3rem);
+    padding: 1rem 1.25rem;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 22%, var(--color-border));
+    border-inline-start: 3.5px solid var(--color-accent);
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--color-accent-soft) 52%, var(--color-surface-raised));
   }
 
   .friends-notice > span {
@@ -163,43 +172,49 @@ const { hero, invitation, links: friends } = friendsContent;
   .friends-notice h2 {
     margin: 0 0 0.15rem;
     font-family: var(--font-sans);
-    font-size: 0.78rem;
+    font-size: 0.82rem;
   }
 
   .friends-notice p {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: 0.75rem;
+    font-size: 0.78rem;
   }
 
   .friends-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
+    gap: 1.15rem;
     margin: 0;
-    padding: 1px;
-    background: var(--color-border);
+    padding: 0;
     list-style: none;
   }
 
   .friends-grid > li {
     min-inline-size: 0;
-    background: var(--color-bg);
   }
 
   .friend-card {
     position: relative;
     display: grid;
-    min-block-size: 21rem;
+    min-block-size: 18.5rem;
+    height: 100%;
     grid-template-rows: auto 1fr auto auto;
-    gap: 1.35rem;
-    padding: clamp(1.4rem, 4vw, 2.25rem);
+    gap: 1.15rem;
+    padding: clamp(1.35rem, 3vw, 1.9rem);
     overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
     background:
-      linear-gradient(145deg, transparent 62%, color-mix(in srgb, var(--color-accent-soft) 46%, transparent)),
-      var(--color-bg);
+      linear-gradient(145deg, transparent 58%, color-mix(in srgb, var(--color-accent-soft) 44%, transparent)),
+      var(--color-surface-raised);
+    box-shadow: var(--shadow-card);
     text-decoration: none;
-    transition: background-color var(--transition-base), color var(--transition-base);
+    transition:
+      border-color var(--transition-base),
+      box-shadow var(--transition-base),
+      transform var(--transition-base),
+      color var(--transition-fast);
   }
 
   .friend-card::after {
@@ -208,41 +223,73 @@ const { hero, invitation, links: friends } = friendsContent;
     inset-block-end: -3rem;
     inline-size: 8rem;
     block-size: 8rem;
-    border: 1px solid color-mix(in srgb, var(--color-pink) 21%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-pink) 20%, transparent);
     border-radius: 50%;
     content: "";
     transition: transform var(--transition-base);
   }
 
   .friend-card:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 44%, var(--color-border));
+    box-shadow: var(--shadow-card-hover);
     color: var(--color-accent-strong);
+    transform: translateY(-4px);
   }
 
   .friend-card:hover::after {
     transform: scale(1.13) translate(-0.35rem, -0.35rem);
   }
 
+  .friend-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .friend-card__avatar {
+    display: grid;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 26%, var(--color-border));
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--color-accent-soft), var(--color-pink-soft));
+    color: var(--color-accent-strong);
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
   .friend-card__number {
     color: var(--color-text-muted);
-    font-family: var(--font-serif);
+    font-family: var(--font-mono);
     font-size: 0.72rem;
-    font-style: italic;
+    font-weight: 600;
   }
 
   .friend-card h3 {
-    max-inline-size: 13ch;
+    max-inline-size: none;
     margin: 0;
-    font-size: clamp(1.6rem, 4vw, 2.35rem);
-    font-weight: 600;
-    letter-spacing: -0.04em;
+    font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+    font-weight: 680;
+    letter-spacing: -0.025em;
+  }
+
+  .friend-card__host {
+    margin: 0.28rem 0 0 !important;
+    color: var(--color-accent) !important;
+    font-family: var(--font-mono);
+    font-size: 0.72rem !important;
+    line-height: 1.4 !important;
   }
 
   .friend-card p {
-    max-inline-size: 34rem;
-    margin: 0.8rem 0 0;
+    max-inline-size: 36rem;
+    margin: 0.68rem 0 0;
     color: var(--color-text-muted);
-    font-size: 0.85rem;
-    line-height: 1.85;
+    font-size: 0.86rem;
+    line-height: 1.82;
   }
 
   .friend-card ul {

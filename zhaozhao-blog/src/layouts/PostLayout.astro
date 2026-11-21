@@ -136,12 +136,14 @@ const jsonLd = buildBlogPostingJsonLd({
           src={post.data.coverUrl}
           alt={post.data.coverAlt!}
           loading="eager"
+          decoding="async"
+          fetchpriority="high"
         />
       </figure>
     )}
 
     <div class="article-shell site-container">
-      <aside class="article-shell__toc" data-reveal="fade">
+      <aside class="article-shell__toc">
         <TableOfContents headings={headings} />
       </aside>
 
@@ -174,6 +176,8 @@ const jsonLd = buildBlogPostingJsonLd({
               alt=""
               width={56}
               height={56}
+              loading="lazy"
+              decoding="async"
             />
             <div>
               <p>感谢读到这里</p>
@@ -222,12 +226,12 @@ const jsonLd = buildBlogPostingJsonLd({
 
   .article-hero {
     position: relative;
-    padding-block: clamp(4rem, 9vw, 7.25rem) clamp(2.75rem, 7vw, 5rem);
+    padding-block: clamp(3rem, 6.5vw, 5.25rem) clamp(2.25rem, 5vw, 3.75rem);
     border-block-end: 1px solid var(--color-border);
     background:
-      linear-gradient(100deg, color-mix(in srgb, var(--color-accent-soft) 48%, transparent), transparent 44%),
-      radial-gradient(circle at 88% 22%, color-mix(in srgb, var(--color-pink-soft) 74%, transparent), transparent 25rem),
-      color-mix(in srgb, var(--color-bg-soft) 72%, transparent);
+      linear-gradient(100deg, color-mix(in srgb, var(--color-accent-soft) 50%, transparent), transparent 44%),
+      radial-gradient(circle at 88% 22%, color-mix(in srgb, var(--color-pink-soft) 72%, transparent), transparent 25rem),
+      color-mix(in srgb, var(--color-bg-soft) 74%, transparent);
   }
 
   .article-hero::after {
@@ -236,7 +240,7 @@ const jsonLd = buildBlogPostingJsonLd({
     inset-block-start: clamp(2rem, 5vw, 4rem);
     inline-size: clamp(4.5rem, 10vw, 8rem);
     block-size: clamp(4.5rem, 10vw, 8rem);
-    border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
     border-radius: 50%;
     content: "";
     opacity: 0.55;
@@ -253,10 +257,10 @@ const jsonLd = buildBlogPostingJsonLd({
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    margin-block-end: 1.25rem;
+    margin-block-end: 1rem;
     color: var(--color-text-muted);
-    font-size: 0.7rem;
-    font-weight: 690;
+    font-size: 0.75rem;
+    font-weight: 660;
   }
 
   .article-breadcrumb a {
@@ -268,20 +272,21 @@ const jsonLd = buildBlogPostingJsonLd({
   }
 
   .article-hero h1 {
-    max-inline-size: 18ch;
+    max-inline-size: none;
     margin: 0;
-    font-size: clamp(2.35rem, 7vw, 5.7rem);
-    font-weight: 650;
-    letter-spacing: -0.045em;
-    line-height: 1.06;
+    font-size: clamp(1.95rem, 4.4vw, 3.35rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.22;
+    text-wrap: pretty;
   }
 
   .article-hero__description {
     max-inline-size: 48rem;
-    margin: 1.35rem 0 0;
+    margin: 1rem 0 0;
     color: var(--color-text-soft);
-    font-size: clamp(1rem, 2vw, 1.15rem);
-    line-height: 1.8;
+    font-size: clamp(0.98rem, 1.7vw, 1.1rem);
+    line-height: 1.82;
   }
 
   .article-meta {
@@ -377,11 +382,11 @@ const jsonLd = buildBlogPostingJsonLd({
 
   .article-cover {
     display: grid;
-    max-inline-size: 68rem;
-    margin-block: clamp(2rem, 5vw, 4rem) 0;
+    max-inline-size: 64rem;
+    margin-block: clamp(1.75rem, 4vw, 3rem) 0;
     overflow: hidden;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
+    border-radius: var(--radius-lg);
     background:
       linear-gradient(135deg, rgb(23 165 181 / 9%), rgb(232 111 152 / 7%)),
       var(--color-surface-muted);
@@ -394,14 +399,15 @@ const jsonLd = buildBlogPostingJsonLd({
     inline-size: auto;
     max-inline-size: 100%;
     block-size: auto;
-    max-block-size: min(70svh, 42rem);
+    max-block-size: min(68svh, 40rem);
     object-fit: contain;
   }
 
   .article-shell {
     display: grid;
-    grid-template-columns: minmax(10.5rem, 13rem) minmax(0, 1fr) minmax(10.5rem, 13rem);
-    padding-block: clamp(3.5rem, 8vw, 7rem) clamp(5rem, 10vw, 8rem);
+    grid-template-columns: minmax(10.5rem, 13.5rem) minmax(0, 1fr) minmax(8rem, 11rem);
+    gap: clamp(1.5rem, 3vw, 2.75rem);
+    padding-block: clamp(2.75rem, 6.5vw, 5rem) clamp(4.5rem, 9vw, 7rem);
   }
 
   .article-shell__toc {
@@ -419,33 +425,69 @@ const jsonLd = buildBlogPostingJsonLd({
   }
 
   .article-body :global(pre) {
-    padding-block-start: 3.4rem;
+    padding-block-start: 3.15rem;
+  }
+
+  .article-body :global(.code-block-bar) {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 0;
+    inset-inline: 0;
+    display: flex;
+    block-size: 2.35rem;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 0.9rem 0.55rem;
+    border-block-end: 1px solid var(--color-border);
+    background: color-mix(in srgb, var(--color-bg-soft) 84%, var(--color-surface-raised));
+  }
+
+  .article-body :global(.code-block-lang) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--color-text-soft);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .article-body :global(.code-block-lang::before) {
+    inline-size: 0.46rem;
+    block-size: 0.46rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--color-accent), var(--color-pink));
+    content: "";
   }
 
   .article-body :global(.code-copy-button) {
-    position: absolute;
-    z-index: 2;
-    inset-block-start: 0.65rem;
-    inset-inline-end: 0.7rem;
     display: inline-flex;
-    min-block-size: 2rem;
+    min-block-size: 1.75rem;
     align-items: center;
-    padding: 0.35rem 0.65rem;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-control);
-    background: color-mix(in srgb, var(--color-bg-elevated) 92%, transparent);
+    padding: 0.28rem 0.62rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-raised);
     color: var(--color-text-soft);
     font-family: var(--font-sans);
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 680;
     line-height: 1;
     cursor: pointer;
-    transition: border-color var(--transition-fast), color var(--transition-fast);
+    transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
   }
 
   .article-body :global(.code-copy-button:hover) {
     border-color: var(--color-accent);
     color: var(--color-accent-strong);
+  }
+
+  .article-body :global(.code-copy-button[data-copied="true"]) {
+    border-color: var(--color-success);
+    background: var(--color-success-soft);
+    color: var(--color-success);
   }
 
   .article-source {

@@ -76,9 +76,9 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
     position: relative;
     display: flex;
     min-inline-size: 0;
-    min-block-size: 25rem;
+    min-block-size: 20.5rem;
     flex-direction: column;
-    padding: clamp(1.3rem, 3vw, 1.85rem);
+    padding: clamp(1.3rem, 2.6vw, 1.75rem);
     overflow: clip;
     border-radius: var(--radius-card);
     transition:
@@ -94,7 +94,7 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
     block-size: 3px;
     background: linear-gradient(90deg, var(--color-accent), var(--color-pink));
     content: "";
-    transform: scaleX(0.2);
+    transform: scaleX(0.24);
     transform-origin: left;
     transition: transform var(--transition-base);
   }
@@ -118,34 +118,51 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
 
   .project-card__number {
     color: var(--color-text-muted);
-    font-family: var(--font-serif);
-    font-size: 0.78rem;
-    font-style: italic;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
   }
 
   .project-card__status {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.42rem;
+    padding: 0.24rem 0.62rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-soft);
     color: var(--color-text-muted);
     font-size: 0.68rem;
-    font-weight: 720;
+    font-weight: 700;
   }
 
   .project-card__status i {
-    inline-size: 0.45rem;
-    block-size: 0.45rem;
+    inline-size: 0.42rem;
+    block-size: 0.42rem;
     border-radius: 50%;
     background: var(--color-text-muted);
   }
 
+  .project-card__status--active {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+  }
+
   .project-card__status--active i {
     background: var(--color-success);
-    box-shadow: 0 0 0 4px var(--color-success-soft);
+  }
+
+  .project-card__status--completed {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-strong);
   }
 
   .project-card__status--completed i {
     background: var(--color-accent);
+  }
+
+  .project-card__status--archived {
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
   }
 
   .project-card__status--archived i {
@@ -159,20 +176,20 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
   }
 
   .project-card__date {
-    margin: clamp(2.5rem, 6vw, 4rem) 0 0.45rem;
+    margin: 1.35rem 0 0.42rem;
     color: var(--color-text-muted);
-    font-size: 0.66rem;
+    font-size: 0.68rem;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.08em;
   }
 
   h2 {
-    max-inline-size: 18ch;
+    max-inline-size: none;
     margin: 0;
-    font-size: clamp(1.45rem, 3vw, 2rem);
-    font-weight: 620;
-    letter-spacing: -0.035em;
-    line-height: 1.2;
+    font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+    font-weight: 660;
+    letter-spacing: -0.025em;
+    line-height: 1.28;
   }
 
   h2 a {

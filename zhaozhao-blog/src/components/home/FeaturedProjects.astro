@@ -51,6 +51,8 @@ const statusLabels = copy.statusLabels;
   .featured-projects {
     position: relative;
     padding: clamp(4.7rem, 9vw, 8rem) var(--page-gutter, 1.25rem);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 620px;
     background:
       radial-gradient(circle at 92% 18%, rgb(234 135 166 / 0.1), transparent 24rem),
       var(--color-bg-soft, #f3f6f4);
@@ -62,9 +64,15 @@ const statusLabels = copy.statusLabels;
     top: clamp(3.4rem, 7vw, 5.6rem);
     right: max(1.4rem, calc((100vw - var(--content-width, 1180px)) / 2 - 4.2rem));
     color: transparent;
-    -webkit-text-stroke: 1px #bd7889;
-    font-family: var(--font-display, "Iowan Old Style", "Noto Serif SC", serif);
-    font-size: clamp(1.6rem, 2.3vw, 2.15rem);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-pink) 26%, transparent),
+      color-mix(in srgb, var(--color-accent) 18%, transparent)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    font-family: var(--font-display, "Noto Serif SC", serif);
+    font-size: clamp(1.65rem, 2.3vw, 2.2rem);
     font-weight: 600;
     letter-spacing: 0.42em;
     line-height: 1;
@@ -86,20 +94,20 @@ const statusLabels = copy.statusLabels;
 
   .projects-heading {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 27rem);
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 26rem);
     align-items: end;
-    gap: 3rem;
-    margin-bottom: clamp(2.25rem, 4vw, 3.5rem);
+    gap: 2.5rem;
+    margin-bottom: clamp(2.1rem, 4vw, 3.2rem);
   }
 
   .projects-heading > div > p {
     display: flex;
     align-items: center;
     gap: 0.72rem;
-    margin: 0 0 0.65rem;
-    color: var(--color-accent, #087f8c);
-    font-size: 0.68rem;
-    font-weight: 760;
+    margin: 0 0 0.6rem;
+    color: var(--color-accent);
+    font-size: 0.7rem;
+    font-weight: 740;
     letter-spacing: 0.16em;
     text-transform: uppercase;
   }
@@ -112,45 +120,49 @@ const statusLabels = copy.statusLabels;
   }
 
   .projects-heading > div > p span {
-    color: var(--color-text-muted, #718087);
+    color: var(--color-text-muted);
   }
 
   h2 {
-    max-width: 13ch;
+    max-width: none;
     margin: 0;
-    font-family: var(--font-display, "Iowan Old Style", "Noto Serif SC", serif);
-    font-size: clamp(2rem, 4.1vw, 3.35rem);
-    font-weight: 590;
-    letter-spacing: -0.045em;
-    line-height: 1.16;
+    font-family: var(--font-display, "Noto Serif SC", serif);
+    font-size: clamp(1.9rem, 3.6vw, 3rem);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    line-height: 1.18;
+    text-wrap: pretty;
   }
 
   .projects-intro {
-    margin: 0 0 0.3rem;
-    color: var(--color-text-muted, #66777d);
-    font-size: 0.93rem;
-    line-height: 1.85;
+    margin: 0 0 0.25rem;
+    color: var(--color-text-muted);
+    font-size: 0.92rem;
+    line-height: 1.82;
   }
 
   .projects-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(0.85rem, 2vw, 1.35rem);
+    gap: clamp(0.95rem, 2vw, 1.45rem);
   }
 
   .project-card {
     position: relative;
     display: flex;
     min-width: 0;
-    min-height: 22rem;
+    min-height: 18.5rem;
     flex-direction: column;
-    padding: clamp(1.35rem, 2.4vw, 1.85rem);
+    padding: clamp(1.35rem, 2.4vw, 1.75rem);
     overflow: hidden;
-    border: 1px solid var(--color-border, #d3ddde);
-    border-radius: var(--radius-card, 8px);
-    background: var(--color-surface, #fff);
-    box-shadow: 0 12px 36px rgb(22 64 72 / 0.045);
-    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-card);
+    transition:
+      border-color var(--transition-base),
+      box-shadow var(--transition-base),
+      transform var(--transition-base);
   }
 
   .project-card::before {
@@ -159,16 +171,16 @@ const statusLabels = copy.statusLabels;
     right: 0;
     left: 0;
     height: 3px;
-    background: linear-gradient(90deg, #15909c, #e88aa7);
-    transform: scaleX(0.25);
+    background: linear-gradient(90deg, var(--color-accent), var(--color-pink));
+    transform: scaleX(0.24);
     transform-origin: left;
-    transition: transform 240ms ease;
+    transition: transform var(--transition-base);
     content: "";
   }
 
   .project-card:hover {
-    border-color: rgb(14 130 143 / 0.38);
-    box-shadow: 0 18px 42px rgb(22 64 72 / 0.1);
+    border-color: color-mix(in srgb, var(--color-accent) 44%, var(--color-border));
+    box-shadow: var(--shadow-card-hover);
     transform: translateY(-4px);
   }
 
@@ -184,17 +196,20 @@ const statusLabels = copy.statusLabels;
   }
 
   .project-number {
-    color: var(--color-text-muted, #8a969b);
-    font-family: var(--font-display, "Iowan Old Style", serif);
-    font-size: 0.78rem;
-    font-style: italic;
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
   }
 
   .project-status {
     display: inline-flex;
     align-items: center;
-    gap: 0.42rem;
-    color: var(--color-text-muted, #65767c);
+    gap: 0.4rem;
+    padding: 0.24rem 0.62rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-soft);
+    color: var(--color-text-muted);
     font-size: 0.68rem;
     font-weight: 680;
   }
@@ -203,25 +218,43 @@ const statusLabels = copy.statusLabels;
     width: 0.42rem;
     height: 0.42rem;
     border-radius: 50%;
-    background: #829197;
+    background: var(--color-text-muted);
+  }
+
+  .project-status-active {
+    background: var(--color-success-soft);
+    color: var(--color-success);
   }
 
   .project-status-active i {
-    background: #1c9b84;
-    box-shadow: 0 0 0 4px rgb(28 155 132 / 0.1);
+    background: var(--color-success);
+  }
+
+  .project-status-completed {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-strong);
   }
 
   .project-status-completed i {
-    background: #188a9a;
+    background: var(--color-accent);
+  }
+
+  .project-status-archived {
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
+  }
+
+  .project-status-archived i {
+    background: var(--color-warning);
   }
 
   .project-card h3 {
-    margin: 2.25rem 0 0;
-    font-family: var(--font-display, "Iowan Old Style", "Noto Serif SC", serif);
-    font-size: clamp(1.35rem, 2.2vw, 1.75rem);
-    font-weight: 620;
-    letter-spacing: -0.025em;
-    line-height: 1.25;
+    margin: 1.45rem 0 0;
+    font-family: var(--font-display, "Noto Serif SC", serif);
+    font-size: clamp(1.25rem, 2vw, 1.58rem);
+    font-weight: 660;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
   }
 
   .project-card h3 a {

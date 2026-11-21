@@ -98,27 +98,28 @@ const results = query
   }
 
   .search-heading h1 {
-    max-inline-size: 12ch;
+    max-inline-size: none;
     margin: 0;
-    font-size: clamp(2.65rem, 8vw, 6.1rem);
-    font-weight: 620;
-    letter-spacing: -0.055em;
-    line-height: 0.98;
+    font-size: clamp(2.2rem, 5vw, 3.85rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    text-wrap: pretty;
   }
 
   .search-heading > p {
     max-inline-size: 35rem;
     margin: 0 0 0.35rem;
     color: var(--color-text-soft);
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     line-height: 1.85;
   }
 
   .search-surface {
-    padding: clamp(1rem, 3.5vw, 2rem);
-    border-radius: calc(var(--radius-card) + 4px);
+    padding: clamp(1.15rem, 3.5vw, 2.15rem);
+    border-radius: var(--radius-lg);
     background:
-      linear-gradient(135deg, color-mix(in srgb, var(--color-accent-soft) 22%, transparent), transparent 32%),
+      linear-gradient(135deg, color-mix(in srgb, var(--color-accent-soft) 24%, transparent), transparent 36%),
       var(--color-surface-raised);
   }
 
@@ -126,8 +127,8 @@ const results = query
     display: block;
     margin-bottom: 0.55rem;
     color: var(--color-text-muted);
-    font-size: 0.72rem;
-    font-weight: 720;
+    font-size: 0.74rem;
+    font-weight: 700;
   }
 
   .runtime-search > div {
@@ -135,10 +136,16 @@ const results = query
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.7rem;
-    padding: 0.55rem 0.6rem 0.55rem 0.9rem;
+    padding: 0.5rem 0.55rem 0.5rem 0.95rem;
     border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-control);
+    border-radius: 12px;
     background: var(--color-bg);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .runtime-search > div:focus-within {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-focus);
   }
 
   .runtime-search input {
@@ -151,14 +158,20 @@ const results = query
   }
 
   .runtime-search button {
-    min-height: 2.45rem;
-    padding: 0.55rem 0.9rem;
+    min-height: 2.5rem;
+    padding: 0.55rem 1.05rem;
     border: 0;
-    border-radius: 4px;
-    background: var(--color-text);
+    border-radius: 8px;
+    background: var(--color-accent-strong);
     color: var(--color-text-inverse);
-    font-weight: 720;
+    font-weight: 700;
     cursor: pointer;
+    transition: background-color var(--transition-fast), transform var(--transition-fast);
+  }
+
+  .runtime-search button:hover {
+    background: var(--color-accent);
+    transform: translateY(-1px);
   }
 
   .runtime-results {

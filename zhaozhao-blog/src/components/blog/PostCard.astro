@@ -58,8 +58,11 @@ const hasCover = post.data.coverUrl !== undefined;
   .post-card--standard {
     display: grid;
     overflow: clip;
-    border-radius: var(--radius-card, 8px);
-    transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+    border-radius: var(--radius-card);
+    transition:
+      border-color var(--transition-base),
+      box-shadow var(--transition-base),
+      transform var(--transition-base);
   }
 
   .post-card--featured {
@@ -81,37 +84,37 @@ const hasCover = post.data.coverUrl !== undefined;
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .post-card--featured::before,
-  .post-card--standard::before {
+  .post-card--without-cover.post-card--featured::before,
+  .post-card--without-cover.post-card--standard::before {
     position: absolute;
     z-index: 2;
     top: 0;
-    left: 1.5rem;
-    width: 3rem;
+    left: 0;
+    right: 0;
     height: 3px;
     background: linear-gradient(
       90deg,
-      var(--color-accent-cyan, #1ca7b5),
-      var(--color-accent-pink, #e76f98)
+      var(--color-accent),
+      var(--color-pink)
     );
+    opacity: 0.72;
     content: "";
-    transition: width 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity var(--transition-base);
   }
 
-  .post-card--featured:has(.post-card__title a:hover)::before,
-  .post-card--standard:has(.post-card__title a:hover)::before {
-    width: calc(100% - 3rem);
+  .post-card--without-cover:has(.post-card__title a:hover)::before {
+    opacity: 1;
   }
 
   .post-card--featured:has(.post-card__title a:hover),
   .post-card--standard:has(.post-card__title a:hover) {
     border-color: color-mix(
       in srgb,
-      var(--color-accent-cyan, #1ca7b5) 48%,
-      var(--color-border, transparent)
+      var(--color-accent) 44%,
+      var(--color-border)
     );
-    box-shadow: var(--shadow-card-hover, 0 16px 42px rgb(10 36 48 / 12%));
-    transform: translateY(-3px);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-4px);
   }
 
   .post-card__media {
@@ -123,8 +126,8 @@ const hasCover = post.data.coverUrl !== undefined;
     overflow: hidden;
     place-items: center;
     background:
-      linear-gradient(135deg, rgb(23 165 181 / 16%), rgb(232 111 152 / 12%)),
-      var(--color-surface-muted, #eef3f4);
+      linear-gradient(135deg, color-mix(in srgb, var(--color-accent-soft) 55%, transparent), color-mix(in srgb, var(--color-pink-soft) 45%, transparent)),
+      var(--color-surface-muted);
   }
 
   .post-card__media::after {
@@ -134,7 +137,7 @@ const hasCover = post.data.coverUrl !== undefined;
     background: linear-gradient(
       105deg,
       transparent 42%,
-      rgb(255 255 255 / 0.26) 50%,
+      rgb(255 255 255 / 0.22) 50%,
       transparent 58%
     );
     content: "";
@@ -142,7 +145,7 @@ const hasCover = post.data.coverUrl !== undefined;
     pointer-events: none;
     transform: translateX(-68%);
     transition:
-      opacity 220ms ease,
+      opacity 240ms ease,
       transform 920ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -151,26 +154,20 @@ const hasCover = post.data.coverUrl !== undefined;
     transform: translateX(68%);
   }
 
-  .post-card--featured .post-card__media {
-    aspect-ratio: 16 / 9;
-  }
-
+  .post-card--featured .post-card__media,
   .post-card--standard .post-card__media {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 16 / 10;
   }
 
   .post-card__media :global(img) {
     width: 100%;
     height: 100%;
     object-fit: contain;
-    transition:
-      filter 300ms ease,
-      transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .post-card:has(.post-card__title a:hover) .post-card__media :global(img) {
-    filter: saturate(1.04) brightness(1.02);
-    transform: scale(1.045);
+    transform: scale(1.035);
   }
 
   .post-card__content {
@@ -239,19 +236,25 @@ const hasCover = post.data.coverUrl !== undefined;
 
   .post-card--compact {
     display: grid;
-    grid-template-columns: minmax(11.5rem, 14.5rem) minmax(0, 1fr);
+    grid-template-columns: minmax(11.5rem, 15rem) minmax(0, 1fr);
     gap: clamp(1.1rem, 2.6vw, 2.1rem);
-    padding-block: clamp(1.2rem, 2.8vw, 2rem);
-    border-bottom: 1px solid var(--color-border, color-mix(in srgb, currentColor 16%, transparent));
-    transition: background-color 240ms ease;
+    padding: clamp(1.25rem, 2.6vw, 1.8rem) clamp(0.85rem, 2vw, 1.35rem);
+    margin-inline: calc(-1 * clamp(0.85rem, 2vw, 1.35rem));
+    border-radius: var(--radius-card);
+    border-bottom: 1px solid var(--color-border);
+    transition:
+      background-color var(--transition-base),
+      border-color var(--transition-base),
+      box-shadow var(--transition-base);
   }
 
   .post-card--compact:has(.post-card__title a:hover) {
-    background: color-mix(in srgb, var(--color-accent-soft, #dff5f5) 26%, transparent);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-card);
   }
 
   .post-card--compact:first-child {
-    border-top: 1px solid var(--color-border, color-mix(in srgb, currentColor 16%, transparent));
+    border-top: 1px solid var(--color-border);
   }
 
   .post-card--compact .post-card__media {

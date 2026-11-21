@@ -115,27 +115,28 @@ const { hero, artwork: artworkCopy, libraries } = creditsContent;
 
   .credits-hero {
     position: relative;
-    padding-block: clamp(4.5rem, 10vw, 8rem) clamp(4rem, 8vw, 6rem);
+    padding-block: clamp(3.5rem, 7vw, 5.75rem) clamp(3rem, 6vw, 4.75rem);
     border-block-end: 1px solid var(--color-border);
     background:
       radial-gradient(circle at 88% 22%, color-mix(in srgb, var(--color-pink-soft) 72%, transparent), transparent 24rem),
-      linear-gradient(120deg, color-mix(in srgb, var(--color-accent-soft) 54%, transparent), transparent 48%);
+      linear-gradient(120deg, color-mix(in srgb, var(--color-accent-soft) 52%, transparent), transparent 48%);
   }
 
   .credits-hero__inner {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(17rem, 0.48fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.65fr);
     align-items: end;
-    gap: clamp(2rem, 8vw, 8rem);
+    gap: clamp(2rem, 6vw, 6rem);
   }
 
   .credits-hero h1 {
-    max-inline-size: 14ch;
+    max-inline-size: none;
     margin: 0;
-    font-size: clamp(2.65rem, 7vw, 5.8rem);
-    font-weight: 610;
-    letter-spacing: -0.052em;
-    line-height: 1.05;
+    font-size: clamp(2.15rem, 4.8vw, 3.75rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.18;
+    text-wrap: pretty;
   }
 
   .credits-hero__inner > p {

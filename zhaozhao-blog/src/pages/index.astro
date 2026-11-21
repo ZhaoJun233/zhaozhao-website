@@ -83,7 +83,7 @@ const status = editorial.homepage.status;
   </HomeHero>
 
   <aside class="site-status" aria-label="站点近况">
-    <div class="status-inner" data-reveal="fade">
+    <div class="status-inner">
       <p class="status-live"><i aria-hidden="true"></i><span>{status.label}</span><strong>{status.message}</strong></p>
       <dl>
         <div><dt>{status.postsLabel}</dt><dd>{publishedPosts.length}</dd></div>
@@ -133,11 +133,31 @@ const status = editorial.homepage.status;
   }
 
   .status-live i {
-    width: 0.44rem;
-    height: 0.44rem;
+    position: relative;
+    width: 0.46rem;
+    height: 0.46rem;
     border-radius: 50%;
-    background: var(--color-success, #2f8660);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-success, #2f8660) 12%, transparent);
+    background: var(--color-success, #247b56);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success, #247b56) 16%, transparent);
+  }
+
+  .status-live i::after {
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-success, #247b56) 42%, transparent);
+    content: "";
+    animation: status-dot-pulse 2.6s ease-out infinite;
+    pointer-events: none;
+  }
+
+  :global(html[data-motion-paused="true"]) .status-live i::after {
+    animation-play-state: paused;
+  }
+
+  @keyframes status-dot-pulse {
+    0% { transform: scale(1); opacity: 0.55; }
+    70%, 100% { transform: scale(2.4); opacity: 0; }
   }
 
   .status-live span {
@@ -146,13 +166,13 @@ const status = editorial.homepage.status;
   }
 
   .status-live strong {
-    font-weight: 720;
+    font-weight: 700;
   }
 
   dl {
     display: flex;
     align-items: center;
-    gap: clamp(1rem, 3vw, 2.3rem);
+    gap: clamp(1rem, 3vw, 2.2rem);
     margin: 0;
   }
 
@@ -162,26 +182,38 @@ const status = editorial.homepage.status;
     gap: 0.45rem;
   }
 
+  dl div + div {
+    padding-inline-start: clamp(1rem, 2.4vw, 1.8rem);
+    border-inline-start: 1px solid var(--color-border);
+  }
+
   dt {
     color: var(--color-text-muted);
-    font-size: 0.66rem;
+    font-size: 0.7rem;
   }
 
   dd {
     margin: 0;
+    color: var(--color-accent-strong);
     font-family: var(--font-display);
-    font-size: 1rem;
-    font-weight: 650;
+    font-size: 1.05rem;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 
   .status-note {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: 0.66rem;
+    font-size: 0.7rem;
     letter-spacing: 0.12em;
     text-align: right;
-    text-transform: uppercase;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .status-live i::after {
+      animation: none;
+      opacity: 0;
+    }
   }
 
   @media (max-width: 700px) {

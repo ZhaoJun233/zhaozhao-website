@@ -30,6 +30,22 @@ function initializeReveals(): void {
 
   applyStaggerDelays();
 
+  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+  const immediate: HTMLElement[] = [];
+  const deferred: HTMLElement[] = [];
+  for (const target of targets) {
+    const rect = target.getBoundingClientRect();
+    if (rect.top < viewportHeight * 0.98 && rect.bottom > 0) {
+      immediate.push(target);
+    } else {
+      deferred.push(target);
+    }
+  }
+  for (const target of immediate) {
+    target.classList.add("is-revealed");
+  }
+  if (deferred.length === 0) return;
+
   observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
@@ -38,10 +54,10 @@ function initializeReveals(): void {
         observer?.unobserve(entry.target);
       }
     },
-    { rootMargin: "0px 0px -10% 0px", threshold: 0 },
+    { rootMargin: "0px 0px 8% 0px", threshold: 0 },
   );
 
-  for (const target of targets) observer.observe(target);
+  for (const target of deferred) observer.observe(target);
 }
 
 initializeReveals();

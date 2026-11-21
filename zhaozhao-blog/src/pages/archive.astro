@@ -99,7 +99,7 @@ const copy = editorial.pageCopy.archive;
 
 <style>
   .archive-page {
-    padding-block: clamp(6.5rem, 12vw, 10rem) clamp(4.5rem, 9vw, 8rem);
+    padding-block: clamp(4.5rem, 8.5vw, 7rem) clamp(4.5rem, 9vw, 7.5rem);
   }
 
   .archive-shell {
@@ -110,17 +110,18 @@ const copy = editorial.pageCopy.archive;
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(12rem, 0.45fr);
     align-items: end;
-    gap: clamp(2rem, 8vw, 8rem);
-    margin-bottom: clamp(4rem, 10vw, 8rem);
+    gap: clamp(2rem, 6vw, 6rem);
+    margin-bottom: clamp(3rem, 7vw, 5.5rem);
   }
 
   .archive-heading h1 {
-    margin: 0.3rem 0 0;
-    font-family: var(--font-display, ui-serif, "Noto Serif SC", serif);
-    font-size: clamp(2.7rem, 7.5vw, 6.2rem);
-    font-weight: 620;
-    letter-spacing: -0.045em;
-    line-height: 1.02;
+    margin: 0.25rem 0 0;
+    font-family: var(--font-display, "Noto Serif SC", serif);
+    font-size: clamp(2.2rem, 5vw, 3.85rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    text-wrap: pretty;
   }
 
   .archive-heading__aside {
@@ -258,8 +259,15 @@ const copy = editorial.pageCopy.archive;
     grid-template-columns: 4rem minmax(12rem, 1fr) minmax(4rem, auto) 4.5rem;
     align-items: baseline;
     gap: clamp(0.7rem, 2.5vw, 2rem);
-    padding: 1rem 0;
-    border-bottom: 1px solid var(--color-border, color-mix(in srgb, currentColor 18%, transparent));
+    padding: 0.95rem 0.75rem;
+    margin-inline: -0.75rem;
+    border-radius: var(--radius-control);
+    border-bottom: 1px solid var(--color-border);
+    transition: background-color var(--transition-fast);
+  }
+
+  .archive-month li:hover {
+    background: color-mix(in srgb, var(--color-accent-soft) 36%, transparent);
   }
 
   .archive-month time,

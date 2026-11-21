@@ -25,13 +25,13 @@ body {
   margin: 0;
   overflow-x: clip;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='0.06'/%3E%3C/svg%3E") 0 0 / 180px 180px,
-    radial-gradient(circle at 8% 8%, color-mix(in srgb, var(--color-accent-soft) 52%, transparent) 0, transparent 27rem),
-    radial-gradient(circle at 94% 24%, color-mix(in srgb, var(--color-pink-soft) 44%, transparent) 0, transparent 24rem),
+    radial-gradient(circle at 8% 8%, color-mix(in srgb, var(--color-accent-soft) 56%, transparent) 0, transparent 29rem),
+    radial-gradient(circle at 92% 20%, color-mix(in srgb, var(--color-pink-soft) 46%, transparent) 0, transparent 26rem),
     var(--color-bg);
   color: var(--color-text);
   font-size: clamp(0.975rem, 0.95rem + 0.08vw, 1.025rem);
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 main {
@@ -141,20 +141,20 @@ iframe {
 
 .surface-card {
   border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-card);
 }
 
 .section-heading {
-  max-inline-size: 42rem;
-  margin-block-end: clamp(2rem, 5vw, 3.5rem);
+  margin-block-end: clamp(2rem, 5vw, 3.25rem);
 }
 
 .section-heading h1,
 .section-heading h2 {
   margin-block-end: 0.65rem;
-  font-size: clamp(2rem, 5vw, 3.65rem);
-  letter-spacing: -0.035em;
+  font-size: clamp(1.95rem, 4.4vw, 3.25rem);
+  letter-spacing: -0.03em;
 }
 
 .section-heading p {
@@ -191,10 +191,10 @@ iframe {
 @media (prefers-reduced-motion: no-preference) {
   html[data-reveal="on"] [data-reveal] {
     opacity: 0;
-    transform: translate3d(0, var(--reveal-distance, 1.35rem), 0);
+    transform: translate3d(0, var(--reveal-distance, 0.8rem), 0);
     transition:
-      opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     transition-delay: var(--reveal-delay, 0ms);
   }
 
@@ -225,18 +225,20 @@ iframe {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.7rem 1.05rem;
+  padding: 0.7rem 1.15rem;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-control);
   background: var(--color-surface-raised);
   color: var(--color-text);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 650;
   line-height: 1;
   text-decoration: none;
+  box-shadow: 0 1px 2px rgb(22 36 40 / 4%);
   transition:
     border-color var(--transition-fast),
     background-color var(--transition-fast),
+    box-shadow var(--transition-fast),
     color var(--transition-fast),
     transform var(--transition-fast);
 }
@@ -244,6 +246,7 @@ iframe {
 .button:hover {
   border-color: var(--color-accent);
   color: var(--color-accent-strong);
+  box-shadow: 0 8px 22px rgb(15 126 136 / 12%);
   text-decoration: none;
   transform: translateY(-1px);
 }
@@ -258,6 +261,49 @@ iframe {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-text-inverse);
+  box-shadow: 0 10px 26px rgb(15 126 136 / 22%);
+}
+
+.back-to-top {
+  position: fixed;
+  z-index: 60;
+  inset-inline-end: clamp(1rem, 3vw, 2rem);
+  inset-block-end: clamp(1.2rem, 3vw, 2rem);
+  display: inline-flex;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card-hover);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(0.75rem) scale(0.92);
+  transition:
+    opacity var(--transition-base),
+    visibility var(--transition-base),
+    transform var(--transition-base),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.back-to-top[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
+
+.back-to-top:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent-strong);
+  transform: translateY(-2px);
 }
 
 .icon-button {
@@ -336,8 +382,7 @@ iframe {
 @media (max-width: 899px) {
   body {
     background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='0.06'/%3E%3C/svg%3E") 0 0 / 180px 180px,
-      radial-gradient(circle at 0 5%, color-mix(in srgb, var(--color-accent-soft) 48%, transparent) 0, transparent 17rem),
+      radial-gradient(circle at 0 5%, color-mix(in srgb, var(--color-accent-soft) 52%, transparent) 0, transparent 18rem),
       var(--color-bg);
   }
 }
