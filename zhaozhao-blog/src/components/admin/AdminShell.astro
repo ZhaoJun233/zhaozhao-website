@@ -6,8 +6,12 @@ import {
   Gauge,
   HeartHandshake,
   LayoutTemplate,
-  MessageSquareText,
   LogOut,
+  MessageSquareText,
+  Monitor,
+  Moon,
+  Sun,
+  SunMoon,
   Tags,
 } from "lucide-astro";
 
@@ -46,6 +50,42 @@ const navigation = [
       ))}
     </nav>
     <div class="admin-sidebar__footer">
+      <div class="admin-theme-control" data-theme-control>
+        <button
+          class="admin-theme-trigger"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="admin-theme-menu"
+          data-theme-trigger
+        >
+          <span class="admin-theme-trigger__inner">
+            <SunMoon size={17} stroke-width={1.8} aria-hidden="true" />
+            <span data-theme-label>主题：跟随系统</span>
+          </span>
+        </button>
+        <div
+          class="admin-theme-menu"
+          id="admin-theme-menu"
+          role="menu"
+          aria-label="配色主题"
+          hidden
+          data-theme-menu
+        >
+          <button type="button" role="menuitemradio" aria-checked="false" data-theme-option="light">
+            <Sun size={16} stroke-width={1.8} aria-hidden="true" />
+            <span>浅色</span>
+          </button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-theme-option="dark">
+            <Moon size={16} stroke-width={1.8} aria-hidden="true" />
+            <span>深色</span>
+          </button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-theme-option="system">
+            <Monitor size={16} stroke-width={1.8} aria-hidden="true" />
+            <span>跟随系统</span>
+          </button>
+        </div>
+      </div>
       <a href="/" target="_blank">查看前台 <span aria-hidden="true">↗</span></a>
       <button type="button" data-admin-logout>
         <LogOut size={17} stroke-width={1.8} aria-hidden="true" />

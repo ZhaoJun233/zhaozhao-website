@@ -310,9 +310,13 @@ test("music metadata fills managed fields and preserves manual track state", asy
     trackId = ((await created.json()) as { data: { id: string } }).data.id;
 
     await page.getByRole("link", { name: "页面内容", exact: true }).click();
+    const draftTokenInput = page.locator('input[name="draftToken"]');
+    await expect(draftTokenInput).toHaveValue(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
     await page.locator("tr").filter({ hasText: originalTitle })
       .getByRole("button", { name: `编辑 ${originalTitle}` }).click();
-    const draftToken = await page.locator('input[name="draftToken"]').inputValue();
+    const draftToken = await draftTokenInput.inputValue();
     await page.getByRole("button", { name: "自动获取歌曲信息" }).click();
 
     await expect.poll(() => requestedBody)
@@ -340,7 +344,10 @@ test("music metadata fills managed fields and preserves manual track state", asy
     await expect(page.getByLabel("在前台展示")).not.toBeChecked();
     await expect(page.locator('input[name="id"]')).toHaveValue(trackId);
   } finally {
-    if (trackId) await page.request.delete(`/api/admin/music/${trackId}/`);
+    if (trackId) {
+      const origin = page.url().startsWith("http") ? new URL(page.url()).origin : "http://127.0.0.1:4322";
+      await page.request.delete(`/api/admin/music/${trackId}/`, { headers: { origin } });
+    }
   }
 });
 
@@ -483,7 +490,7 @@ test("administrator manages article images", async ({ page, request }, testInfo)
     await page.goto("/");
     const homeCover = page.getByAltText(coverAlt);
     await expect(homeCover).toBeVisible();
-    await expect(homeCover).toHaveCSS("object-fit", "contain");
+    await expect(homeCover).toHaveCSS("object-fit", "cover");
 
     await page.goto(`/posts/${slug}/`);
     const articleCover = page.getByAltText(coverAlt);

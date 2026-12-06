@@ -11,6 +11,7 @@ interface Props {
 
 const { title, description = "233昭博客内容管理后台", login = false } = Astro.props;
 const runtimeProfile = await loadRuntimeProfile();
+const themeBootstrap = `(() => { try { const saved = localStorage.getItem("zhaozhao-theme"); const preference = saved === "light" || saved === "dark" || saved === "system" ? saved : "system"; const theme = preference === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : preference; document.documentElement.dataset.theme = theme; document.documentElement.style.colorScheme = theme; } catch { document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } })();`;
 ---
 
 <!doctype html>
@@ -18,15 +19,25 @@ const runtimeProfile = await loadRuntimeProfile();
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1316" media="(prefers-color-scheme: dark)" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content={description} />
     <link rel="icon" href={runtimeProfile.avatar} />
     <link rel="apple-touch-icon" href={runtimeProfile.avatar} />
+    <script is:inline set:html={themeBootstrap}></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    />
     <title>{title} · 233昭后台</title>
   </head>
   <body class:list={["admin-body", { "admin-body--login": login }]}>
     <slot />
     <script>
+      import "../scripts/theme";
       import "../scripts/admin-session";
       import "../scripts/admin-records";
       import "../scripts/admin-settings";
