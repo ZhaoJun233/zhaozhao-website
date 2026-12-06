@@ -89,6 +89,7 @@ describe("database-backed authoring", () => {
     expect(adminLayout).toContain('rel="icon" href={runtimeProfile.avatar}');
     expect(manifest).toContain("src: profile.avatar");
     expect(`${baseLayout}\n${adminLayout}\n${manifest}`).not.toContain("/favicon.svg");
+    expect(existsSync(resolve(appRoot, "public/favicon.svg"))).toBe(false);
   });
 
   it("documents Cloudflare secrets and removes Docker deployment files", () => {

@@ -26,7 +26,10 @@ storage/*.sqlite-wal
 Thumbs.db
 .idea/
 .vscode/
+.vs/
 
 # Visual brainstorming workspace
 .superpowers/
 .worktrees/
+.smyw/
+.codegraph/
