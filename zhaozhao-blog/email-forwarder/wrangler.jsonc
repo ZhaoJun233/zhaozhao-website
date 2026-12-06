@@ -1,0 +1,6 @@
+{
+  "name": "zhaozhao-email-forwarder",
+  "compatibility_date": "2026-10-22",
+  "main": "src/index.ts",
+  "workers_dev": false
+}
