@@ -35,6 +35,6 @@ node ..\node_modules\wrangler\bin\wrangler.js deploy -c wrangler.jsonc
 
 ## 注意事项
 
-- 转发目标必须先在 Cloudflare Email Routing 的 Destination Addresses 中完成验证，否则 `message.forward()` 会静默失败。
+- 转发目标必须先在 Cloudflare Email Routing 的 Destination Addresses 中完成验证，否则 `message.forward()` 会拒绝报错。Worker 使用 `Promise.allSettled` 等待全部目标落定：部分目标失败时会通过 `console.error` 记录失败详情（避免抛错触发上游重试导致已成功目标重复收信），全部目标均失败时抛出汇总错误。
 - 一个自定义规则只能指向一个目标或一个 Worker；要同时转发到多个邮箱，必须走这个 Worker。
 - catch-all 规则在 Cloudflare 控制台仅支持 forward 到单个已验证目标邮箱（或丢弃），不能直接绑定 Worker。

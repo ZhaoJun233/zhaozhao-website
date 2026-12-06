@@ -44,9 +44,42 @@ export function parseForwardDestinations(raw: string | undefined): string[] {
   return destinations;
 }
 
+function formatForwardError(reason: unknown): string {
+  return reason instanceof Error ? reason.message : String(reason);
+}
+
 export default {
   async email(message: ForwardableEmailMessage, env: EmailForwarderEnv): Promise<void> {
     const destinations = parseForwardDestinations(env.FORWARD_DESTINATIONS);
-    await Promise.all(destinations.map((address) => message.forward(address)));
+    const results = await Promise.allSettled(
+      destinations.map((address) => message.forward(address)),
+    );
+
+    const failures: Array<{ address: string; reason: string }> = [];
+    for (let index = 0; index < results.length; index += 1) {
+      const outcome = results[index];
+      if (outcome?.status === "rejected") {
+        failures.push({
+          address: destinations[index] ?? "unknown",
+          reason: formatForwardError(outcome.reason),
+        });
+      }
+    }
+
+    if (failures.length === 0) return;
+
+    const summary = failures
+      .map((entry) => `${entry.address} (${entry.reason})`)
+      .join("; ");
+
+    if (failures.length === destinations.length) {
+      throw new Error(`Email forwarding failed for all destinations: ${summary}`);
+    }
+
+    // Do not throw on partial failure: throwing re-triggers upstream Email Routing retries
+    // and would cause duplicate deliveries to the destinations that already succeeded.
+    console.error(
+      `Email forwarding partially failed (${failures.length}/${destinations.length}): ${summary}`,
+    );
   },
 };
