@@ -19,14 +19,17 @@ D1 创建命令会返回真实 `database_id`，KV 创建命令会返回真实命
 - KV：`MEDIA`
 - Worker：`zhaozhao-website`
 
-## 2. 设置管理员 Secrets
+## 2. 设置管理员与防护 Secrets
 
 ```powershell
 npx wrangler secret put ADMIN_PASSWORD
 npx wrangler secret put ADMIN_SESSION_SECRET
+npx wrangler secret put TURNSTILE_SECRET_KEY
 ```
 
-密码使用独立强密码；会话密钥使用足够长的随机值。Secret 只保存在 Cloudflare，不提交到 Git。
+- `ADMIN_PASSWORD` 使用独立强密码；`ADMIN_SESSION_SECRET` 使用足够长的随机值。
+- `TURNSTILE_SECRET_KEY` 用于配合 `wrangler.jsonc` 中的 `PUBLIC_TURNSTILE_SITE_KEY` 在服务端校验留言簿 Turnstile Token；本地开发默认不配置该 Secret，服务端会自动跳过远端校验。
+- 所有 Secret 仅保存在 Cloudflare，严禁提交到 Git。
 
 ## 3. 迁移和部署
 
@@ -37,12 +40,22 @@ npm run check
 npm test
 npm run build
 npm run test:e2e
+npm run test:a11y
 npx wrangler deploy --dry-run
 npm run db:migrate:remote
 npm run deploy
 ```
 
-`wrangler deploy --dry-run` 应列出 D1 绑定 `DB` 和 KV 绑定 `MEDIA`。首次远程迁移会建立结构并导入仓库种子内容；已有环境会依次应用 `0004_post_media.sql` 与 `0005_media_cleanup_claims.sql`，创建文章媒体、引用关系、清理 claim/lease 及可续跑回填状态。远程迁移与部署都应在本地验证和变更审查通过后执行。
+`wrangler deploy --dry-run` 应列出 D1 绑定 `DB` 和 KV 绑定 `MEDIA`。首次远程迁移会按顺序执行 `migrations/` 下全部脚本（当前至 `0011_profile_domain_email.sql`）：
+
+- `0001_schema.sql` – `0002_seed.sql`：初始化基础表结构与站点默认种子内容。
+- `0003_remove_environment_copy.sql`：更新页脚与时间线文案。
+- `0004_post_media.sql` – `0005_media_cleanup_claims.sql`：创建文章媒体、引用关系、清理 claim/lease 及可续跑回填状态。
+- `0006_remove_obsolete_giscus_credit.sql` – `0007_profile_email.sql`：清理过时鸣谢项并初始化资料邮箱字段。
+- `0008_now_music_weather.sql` – `0010_music_audio_url.sql`：新增音乐曲库表、移除独立 `/now/` 导航并补充自定义音频字段。
+- `0011_profile_domain_email.sql`：将站点资料对外联系邮箱切换为 `zhao@zhao233.xyz`。
+
+远程迁移与部署都应在本地验证和变更审查通过后执行。
 
 部署完成后先做基础烟雾检查：
 
@@ -90,19 +103,38 @@ Cloudflare Workers Builds 可连接 `ZhaoJun233/zhaozhao-website`：
 
 Worker 运行时的 Node.js 兼容级别由 `wrangler.jsonc` 的 `compatibility_date` 决定，而不是由构建用的 Node.js 版本决定：
 
-- `compatibility_date` ≥ `2026-08-04`：Workers 默认启用 `nodejs_compat` 与 `nodejs_compat_v2`，Node.js 内置模块与 polyfill 无需额外配置，这也是当前使用的最新级别。
+- `compatibility_date` ≥ `2026-08-04`：Workers 默认启用 `nodejs_compat` 与 `nodejs_compat_v2`，Node.js 内置模块与 polyfill 无需额外配置，这也是当前使用的最新级别（当前 `2026-10-22`）。
 - `2024-09-23` ~ `2026-08-03`：`nodejs_compat` 会启用 v2；加 `no_nodejs_compat_v2` 可退回 v1。
 - ≤ `2024-09-22`：需要同时写 `nodejs_compat` 和 `nodejs_compat_v2`。
 
 升级步骤：更新 `compatibility_date` 后执行 `npm run cf:typegen`、`npm test`、`npm run build`，再 `npx wrangler deploy`。升级前请对照 [Compatibility flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/) 中两个日期之间新增的默认 flag，确认没有影响本项目。`tests/unit/authoring.test.ts` 会断言该日期不早于 v2 默认启用的门槛。
 
-在 Cloudflare 项目设置中确认 D1、KV 绑定和两个管理员 Secrets 已存在。
+在 Cloudflare 项目设置中确认 D1、KV 绑定与上述 Secrets（`ADMIN_PASSWORD`、`ADMIN_SESSION_SECRET`、`TURNSTILE_SECRET_KEY`）已存在。
 
-## 6. 自定义域名
+## 6. 双域名与路由配置
 
-在 Worker 的 Domains & Routes 中添加域名，将 `PUBLIC_SITE_URL` 更新为最终 HTTPS 地址后重新部署。随后检查 canonical、sitemap、robots、RSS 和 Web App Manifest 中的域名。
+`wrangler.jsonc` 当前通过 Custom Domains 绑定主域名与旧域名两条生产路由：
 
-## 7. 备份和回滚
+- **主站域名**：`zhao233.xyz`（对应 `PUBLIC_SITE_URL = "https://zhao233.xyz"`，决定 canonical、sitemap、RSS 与 Web App Manifest 输出）
+- **历史兼容域名**：`zhao233.de5.net`（对应 `LEGACY_SITE_URL = "https://zhao233.de5.net"`，保留既有访问与跳转到主域名）
+
+若调整主域名，请在 Worker 的 Domains & Routes 中同步域名记录并更新 `PUBLIC_SITE_URL` 后重新部署，随后核对 canonical、sitemap、robots、RSS 与 Web App Manifest 输出。
+
+## 7. 邮件转发 Worker（`email-forwarder/`）
+
+域名邮箱 `zhao@zhao233.xyz` 的多目标并发转发由独立 Worker `zhaozhao-email-forwarder` 承担（配置见 [email-forwarder/README.md](../email-forwarder/README.md)）：
+
+- 仅包含 `email()` 处理器（`workers_dev: false`，`compatibility_date: "2026-10-22"`）；
+- 转发目标通过 Secret `FORWARD_DESTINATIONS`（逗号分隔已验证邮箱）配置，不写入仓库源码：
+
+```powershell
+cd email-forwarder
+npx wrangler secret put FORWARD_DESTINATIONS -c wrangler.jsonc
+npx wrangler deploy --dry-run -c wrangler.jsonc
+npx wrangler deploy -c wrangler.jsonc
+```
+
+## 8. 备份和回滚
 
 - 内容回滚：在后台导入部署前保存的 JSON。
 - 代码回滚：重新部署 Git 历史中的稳定提交。
