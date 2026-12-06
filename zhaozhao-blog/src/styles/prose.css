@@ -2,7 +2,7 @@
   inline-size: min(100%, var(--prose-width));
   margin-inline: auto;
   color: var(--color-text-soft);
-  font-size: clamp(1rem, 0.96rem + 0.18vw, 1.08rem);
+  font-size: var(--text-base);
   line-height: 1.9;
   overflow-wrap: break-word;
 }
@@ -24,38 +24,21 @@
 }
 
 .prose h2 {
-  position: relative;
   margin-block: 2.15em 0.75em;
   padding-block-end: 0.48em;
   border-block-end: 1px solid var(--color-border);
-  font-size: clamp(1.55rem, 3vw, 2rem);
+  font-size: clamp(1.5rem, 2.8vw, 1.9rem);
   letter-spacing: -0.025em;
-}
-
-.prose h2::after {
-  position: absolute;
-  inset-block-end: -1px;
-  inset-inline-start: 0;
-  inline-size: 3.4rem;
-  block-size: 2px;
-  background: linear-gradient(90deg, var(--color-accent), var(--color-pink));
-  content: "";
 }
 
 .prose h3 {
   margin-block: 1.8em 0.65em;
-  font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
 }
 
 .prose h4 {
   margin-block: 1.6em 0.55em;
   font-size: 1.08rem;
-}
-
-.prose > p:first-of-type {
-  color: var(--color-text);
-  font-size: 1.06em;
-  line-height: 1.86;
 }
 
 .prose strong {
@@ -95,11 +78,11 @@
 
 .prose blockquote {
   position: relative;
-  padding: 1.05rem 1.35rem 1.05rem 1.5rem;
-  border: 1px solid color-mix(in srgb, var(--color-pink) 22%, var(--color-border));
-  border-inline-start: 3.5px solid var(--color-pink);
+  padding: 1.05rem 1.35rem 1.05rem 1.4rem;
+  border: 1px solid var(--color-border);
+  border-inline-start: 3px solid var(--color-pink);
   border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--color-pink-soft) 44%, var(--color-surface-raised));
+  background: var(--color-bg-soft);
   color: var(--color-text-soft);
 }
 
@@ -114,7 +97,7 @@
   background: var(--color-bg-soft);
   color: var(--color-pink-strong);
   font-family: var(--font-mono);
-  font-size: 0.87em;
+  font-size: 0.875em;
   font-weight: 560;
 }
 
@@ -127,7 +110,7 @@
   background: var(--color-surface-raised);
   box-shadow: var(--shadow-card);
   font-family: var(--font-mono);
-  font-size: 0.86em;
+  font-size: var(--text-sm);
   line-height: 1.72;
   tab-size: 2;
 }
@@ -163,15 +146,15 @@
 }
 
 .prose figure {
-  inline-size: min(100%, 82rem);
-  margin-inline: 50%;
-  transform: translateX(-50%);
+  inline-size: 100%;
+  margin-inline: 0;
+  transform: none;
 }
 
 .prose figcaption {
   margin-block-start: 0.65rem;
   color: var(--color-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
   text-align: center;
 }
@@ -182,7 +165,7 @@
   overflow-x: auto;
   border-spacing: 0;
   border-collapse: collapse;
-  font-size: 0.9em;
+  font-size: var(--text-sm);
 }
 
 .prose :where(th, td) {
@@ -201,7 +184,7 @@
   padding: 1rem 1.1rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  background: var(--color-surface);
+  background: var(--color-surface-raised);
 }
 
 .prose summary {
@@ -222,7 +205,7 @@
   background: var(--color-bg-elevated);
   color: var(--color-text);
   font-family: var(--font-mono);
-  font-size: 0.78em;
+  font-size: var(--text-min);
 }
 
 @media (max-width: 639px) {

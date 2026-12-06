@@ -1,0 +1,141 @@
+---
+interface Props {
+  title: string;
+  titleId?: string;
+  description?: string;
+  actionHref?: string;
+  actionLabel?: string;
+  headingTag?: "h2" | "h3";
+  class?: string;
+}
+
+const {
+  title,
+  titleId,
+  description,
+  actionHref,
+  actionLabel,
+  headingTag = "h2",
+  class: className,
+} = Astro.props;
+
+const Heading = headingTag;
+const hasActionSlot = Astro.slots.has("action");
+const hasAction = hasActionSlot || Boolean(actionHref && actionLabel);
+---
+
+<header class:list={["section-header", className]}>
+  <div class="section-header__main">
+    <Heading id={titleId}>{title}</Heading>
+    {description && <p class="section-header__description">{description}</p>}
+  </div>
+  {hasAction && (
+    <div class="section-header__action">
+      {hasActionSlot ? (
+        <slot name="action" />
+      ) : (
+        actionHref &&
+        actionLabel && (
+          <a class="section-header__link" href={actionHref}>
+            <span>{actionLabel}</span>
+            <span class="section-header__arrow" aria-hidden="true">→</span>
+          </a>
+        )
+      )}
+    </div>
+  )}
+</header>
+
+<style>
+  .section-header {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.25rem 2.5rem;
+    padding-block-end: 1.25rem;
+    margin-block-end: clamp(1.75rem, 3.8vw, 2.75rem);
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .section-header__main {
+    min-inline-size: 0;
+  }
+
+  .section-header h2,
+  .section-header h3 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-section-title);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  .section-header__description {
+    max-inline-size: 40rem;
+    margin: 0.7rem 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-base);
+    line-height: 1.75;
+  }
+
+  .section-header__action {
+    flex: 0 0 auto;
+    font-size: var(--text-sm);
+  }
+
+  .section-header__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.5rem;
+    padding: 0.45rem 0.95rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      background-color var(--transition-fast);
+  }
+
+  .section-header__arrow {
+    display: inline-block;
+    transition: transform var(--transition-fast);
+  }
+
+  .section-header__link:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent-strong);
+  }
+
+  .section-header__link:hover .section-header__arrow {
+    transform: translateX(3px);
+  }
+
+  @media (max-width: 639px) {
+    .section-header {
+      flex-direction: column;
+      align-items: start;
+      gap: 1rem;
+      padding-block-end: 1rem;
+      margin-block-end: 1.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .section-header__link,
+    .section-header__arrow {
+      transition: none;
+    }
+
+    .section-header__link:hover .section-header__arrow {
+      transform: none;
+    }
+  }
+</style>

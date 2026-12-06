@@ -16,38 +16,39 @@ const { profile, copy, artwork } = Astro.props;
 ---
 
 <section
-  class="home-introduction"
+  class="home-introduction section-band"
   data-testid="home-introduction"
   aria-labelledby="home-introduction-title"
 >
-  <span class="vertical-accent" aria-hidden="true">暮らす</span>
-  <div class="introduction-inner">
-    <figure class="introduction-artwork" data-reveal="scale">
-      <img
-        src={artwork.imageUrl}
-        alt={artwork.alt}
-        loading="lazy"
-        decoding="async"
-      />
-      <div class="artwork-overlay" aria-hidden="true"></div>
-      <figcaption>
+  <div class="site-container introduction-inner">
+    <figure class="introduction-artwork">
+      <div class="introduction-artwork__frame">
+        <img
+          src={artwork.imageUrl}
+          alt={artwork.alt}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <figcaption class="introduction-artwork__caption">
         <span>{copy.artworkCaption}</span>
         <a href={artwork.sourceUrl} target="_blank" rel="noreferrer">
-          画面：{artwork.uploader} <i aria-hidden="true">↗</i>
+          画面：{artwork.uploader} <span aria-hidden="true">↗</span>
         </a>
       </figcaption>
     </figure>
 
-    <div class="introduction-copy" data-reveal>
-      <p class="introduction-kicker">{copy.eyebrow} <span>03</span></p>
+    <div class="introduction-copy">
       <h2 id="home-introduction-title">{copy.title}</h2>
       <p class="introduction-lead">{profile.bio}</p>
-      <p>
-        {copy.body}
-      </p>
+      <p class="introduction-body">{copy.body}</p>
       <div class="introduction-actions">
-        <a class="introduction-primary" href="/about/">{copy.primaryActionLabel} <span aria-hidden="true">→</span></a>
-        <a href="/guestbook/">{copy.secondaryActionLabel}</a>
+        <a class="button button--primary" href="/about/">
+          {copy.primaryActionLabel} <span aria-hidden="true">→</span>
+        </a>
+        <a class="button" href="/guestbook/">
+          {copy.secondaryActionLabel}
+        </a>
       </div>
     </div>
   </div>
@@ -55,200 +56,94 @@ const { profile, copy, artwork } = Astro.props;
 
 <style>
   .home-introduction {
-    position: relative;
-    padding: clamp(5rem, 10vw, 9rem) var(--page-gutter, 1.25rem);
-    overflow: hidden;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 560px;
-    background: var(--color-bg, #fbfaf7);
-    color: var(--color-text, #172b34);
-  }
-
-  .vertical-accent {
-    position: absolute;
-    top: clamp(3.6rem, 8vw, 6.2rem);
-    right: max(1.4rem, calc((100vw - var(--content-width, 1180px)) / 2 - 4.2rem));
-    color: transparent;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-accent) 26%, transparent),
-      color-mix(in srgb, var(--color-pink) 18%, transparent)
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    font-family: var(--font-display, "Noto Serif SC", serif);
-    font-size: clamp(1.65rem, 2.3vw, 2.2rem);
-    font-weight: 600;
-    letter-spacing: 0.42em;
-    line-height: 1;
-    pointer-events: none;
-    user-select: none;
-    writing-mode: vertical-rl;
-  }
-
-  @media (max-width: 1279px) {
-    .vertical-accent {
-      display: none;
-    }
+    background: var(--color-bg);
+    color: var(--color-text);
   }
 
   .introduction-inner {
     display: grid;
-    width: min(100%, var(--content-width, 1180px));
-    margin: 0 auto;
-    grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 0.85fr);
+    grid-template-columns: minmax(0, 1.12fr) minmax(20rem, 0.88fr);
     align-items: center;
-    gap: clamp(2.4rem, 5.5vw, 5.5rem);
+    gap: clamp(2rem, 5vw, 5rem);
   }
 
   .introduction-artwork {
-    position: relative;
     min-width: 0;
     margin: 0;
+  }
+
+  .introduction-artwork__frame {
     overflow: hidden;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-float);
+    background: var(--color-bg-soft);
+    box-shadow: var(--shadow-card);
   }
 
-  .introduction-artwork::before {
-    position: absolute;
-    z-index: 2;
-    inset: 0.75rem;
-    border: 1px solid rgb(255 255 255 / 0.32);
-    border-radius: calc(var(--radius-lg) - 6px);
-    content: "";
-    pointer-events: none;
-  }
-
-  .introduction-artwork :global(img) {
+  .introduction-artwork__frame :global(img) {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 10;
     object-fit: cover;
     object-position: 43% center;
-    transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform var(--transition-base);
   }
 
-  .introduction-artwork:hover :global(img) {
-    transform: scale(1.035);
+  .introduction-artwork:hover .introduction-artwork__frame :global(img) {
+    transform: scale(1.025);
   }
 
-  .artwork-overlay {
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(180deg, transparent 52%, rgb(16 22 40 / 0.68) 100%),
-      linear-gradient(90deg, rgb(20 82 99 / 0.08), rgb(210 99 145 / 0.07));
-    pointer-events: none;
-  }
-
-  figcaption {
-    position: absolute;
-    z-index: 3;
-    right: 1.35rem;
-    bottom: 1.2rem;
-    left: 1.35rem;
+  .introduction-artwork__caption {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    color: #fff;
+    gap: 0.5rem 1rem;
+    margin-block-start: 0.85rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-min);
+    line-height: 1.5;
   }
 
-  figcaption > span {
-    padding: 0.25rem 0.65rem;
-    border-radius: var(--radius-pill);
-    background: rgb(16 24 38 / 0.66);
-    font-family: var(--font-display, "Noto Serif SC", serif);
-    font-size: 0.9rem;
-    font-style: italic;
-    letter-spacing: 0.04em;
-  }
-
-  figcaption a {
-    padding: 0.28rem 0.7rem;
-    border: 1px solid rgb(255 255 255 / 0.26);
-    border-radius: var(--radius-pill);
-    background: rgb(16 24 38 / 0.74);
-    color: #f4f8fa;
-    font-size: 0.68rem;
+  .introduction-artwork__caption a {
+    color: var(--color-accent-strong);
     font-weight: 600;
     text-decoration: none;
-    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    text-underline-offset: 0.22em;
+    transition: color var(--transition-fast);
   }
 
-  figcaption a:hover {
-    border-color: rgb(255 255 255 / 0.54);
-    background: rgb(16 24 38 / 0.78);
-    color: #fff;
-  }
-
-  figcaption i {
-    font-style: normal;
+  .introduction-artwork__caption a:hover {
+    text-decoration: underline;
   }
 
   .introduction-copy {
-    position: relative;
-  }
-
-  .introduction-copy::before {
-    position: absolute;
-    z-index: -1;
-    top: -3rem;
-    right: -5rem;
-    width: 10rem;
-    height: 10rem;
-    border: 1px solid rgb(13 132 145 / 0.12);
-    border-radius: 50%;
-    content: "";
-  }
-
-  .introduction-kicker {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    margin: 0 0 0.8rem;
-    color: var(--color-accent, #087f8c);
-    font-size: 0.67rem;
-    font-weight: 760;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-
-  .introduction-kicker::before {
-    width: 1.8rem;
-    height: 1px;
-    background: currentColor;
-    content: "";
-  }
-
-  .introduction-kicker span {
-    color: var(--color-text-muted, #718087);
+    min-width: 0;
   }
 
   h2 {
     margin: 0;
-    font-family: var(--font-display, "Noto Serif SC", serif);
-    font-size: clamp(1.85rem, 3.1vw, 2.75rem);
-    font-weight: 650;
-    letter-spacing: -0.03em;
-    line-height: 1.26;
-    text-wrap: pretty;
+    font-family: var(--font-serif);
+    font-size: var(--text-section-title);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.24;
+    text-wrap: balance;
   }
 
   .introduction-lead {
-    margin-top: 1.35rem !important;
-    color: var(--color-text) !important;
-    font-size: 1.02rem !important;
-    font-weight: 660;
+    margin: 1.25rem 0 0;
+    color: var(--color-text);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.6;
   }
 
-  .introduction-copy > p:not(.introduction-kicker) {
+  .introduction-body {
     margin: 0.85rem 0 0;
     color: var(--color-text-muted);
-    font-size: 0.92rem;
-    line-height: 1.9;
+    font-size: var(--text-base);
+    line-height: 1.85;
   }
 
   .introduction-actions {
@@ -256,92 +151,33 @@ const { profile, copy, artwork } = Astro.props;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.85rem;
-    margin-top: 1.8rem;
+    margin-top: 1.75rem;
   }
 
-  .introduction-actions a {
-    display: inline-flex;
-    min-block-size: 2.75rem;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.65rem 1.15rem;
-    border: 1px solid var(--color-border-strong);
-    border-radius: 10px;
-    background: var(--color-surface-raised);
-    color: var(--color-text);
-    font-size: 0.82rem;
-    font-weight: 680;
-    text-decoration: none;
-    transition:
-      border-color var(--transition-fast),
-      background-color var(--transition-fast),
-      color var(--transition-fast),
-      transform var(--transition-fast),
-      box-shadow var(--transition-fast);
-  }
-
-  .introduction-actions a:hover {
-    border-color: var(--color-accent);
-    color: var(--color-accent-strong);
-    transform: translateY(-2px);
-  }
-
-  .introduction-primary {
-    border-color: var(--color-accent-strong) !important;
-    background: var(--color-accent-strong) !important;
-    color: var(--color-text-inverse) !important;
-    box-shadow: 0 8px 22px color-mix(in srgb, var(--color-accent-strong) 22%, transparent);
-  }
-
-  .introduction-primary:hover {
-    border-color: var(--color-accent) !important;
-    background: var(--color-accent) !important;
-    color: var(--color-text-inverse) !important;
-  }
-
-  :global(html[data-theme="dark"]) .introduction-artwork {
-    box-shadow: 0 22px 58px rgb(0 0 0 / 0.34);
-  }
-
-  @media (max-width: 820px) {
+  @media (max-width: 899px) {
     .introduction-inner {
       grid-template-columns: 1fr;
-      gap: 2.5rem;
-    }
-
-    .introduction-artwork :global(img) {
-      aspect-ratio: 16 / 9;
-      object-fit: contain;
-      background: #26284c;
+      gap: 2.25rem;
     }
 
     .introduction-copy {
-      max-width: 38rem;
+      max-width: 40rem;
     }
   }
 
-  @media (max-width: 460px) {
-    figcaption {
-      right: 1.1rem;
-      bottom: 0.9rem;
-      left: 1.1rem;
-    }
-
-    figcaption > span {
-      display: none;
-    }
-
-    figcaption a {
-      margin-left: auto;
+  @media (max-width: 639px) {
+    .introduction-artwork__frame :global(img) {
+      aspect-ratio: 16 / 9;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .introduction-artwork :global(img) {
+    .introduction-artwork__frame :global(img),
+    .introduction-artwork__caption a {
       transition: none;
     }
 
-    .introduction-artwork:hover :global(img) {
+    .introduction-artwork:hover .introduction-artwork__frame :global(img) {
       transform: none;
     }
   }

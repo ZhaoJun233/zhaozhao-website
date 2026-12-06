@@ -1,5 +1,6 @@
 ---
 import PostCard from "../../components/blog/PostCard.astro";
+import PageHeader from "../../components/layout/PageHeader.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { buildCategoryIndex, sortPostEntries } from "../../lib/content";
 import { loadRuntimeEditorial, loadRuntimePosts } from "../../lib/runtime-content";
@@ -27,33 +28,29 @@ const posts = sortPostEntries(
   description={category.description ?? `浏览 ${posts.length} 篇归入「${category.label}」分类的文章。`}
   class="discovery-page"
 >
-  <section class="term-page section" aria-labelledby="category-title">
-    <div class="site-container term-shell">
-      <nav class="breadcrumb" aria-label="面包屑">
-        <a href="/categories/">全部分类</a><span aria-hidden="true">/</span><span>{category.label}</span>
-      </nav>
-
-      <header class="term-heading" data-reveal>
-        <div>
-          <p class="eyebrow">Category · 分类</p>
-          <h1 id="category-title">{category.label}</h1>
-          {category.description && <p class="term-heading__description">{category.description}</p>}
-        </div>
-        <p class="term-heading__count">
-          <strong>{String(posts.length).padStart(2, "0")}</strong>
+  <section class="term-page section-band" aria-labelledby="category-title">
+    <div class="site-container">
+      <PageHeader
+        title={category.label}
+        titleId="category-title"
+        description={category.description}
+        backHref="/categories/"
+        backLabel="全部分类"
+      >
+        <p slot="aside" class="term-count">
+          <strong>{posts.length}</strong>
           <span>篇文章</span>
         </p>
-      </header>
+      </PageHeader>
 
       {posts.length > 0 ? (
-        <div class="post-list" data-reveal-stagger="90">
+        <div class="post-list">
           {posts.map((post, itemIndex) => (
             <PostCard post={post} prominence="compact" index={itemIndex + 1} />
           ))}
         </div>
       ) : (
         <section class="empty-state" aria-labelledby="category-empty-title">
-          <p aria-hidden="true">○</p>
           <h2 id="category-empty-title">这个分类还没有公开文章</h2>
           <p>内容发布后，这里会自动显示最新条目。</p>
         </section>
@@ -65,110 +62,60 @@ const posts = sortPostEntries(
 </BaseLayout>
 
 <style>
-  .term-page {
-    padding-block: clamp(4.5rem, 8.5vw, 7rem) clamp(4.5rem, 9vw, 7.5rem);
-  }
-
-  .term-shell {
-    max-width: min(64rem, calc(100% - 2rem));
-  }
-
-  .breadcrumb {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem;
-    color: var(--color-text-muted);
-    font-size: 0.78rem;
-  }
-
-  .breadcrumb a {
-    color: inherit;
-    text-underline-offset: 0.24em;
-  }
-
-  .breadcrumb a:hover {
-    color: var(--color-accent-strong);
-  }
-
-  .term-heading {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 2rem;
-    margin: clamp(1.6rem, 4vw, 2.8rem) 0 clamp(2.2rem, 5vw, 3.6rem);
-    padding-bottom: clamp(1.5rem, 3.5vw, 2.2rem);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .term-heading h1 {
-    max-width: none;
-    margin: 0.25rem 0 0;
-    font-family: var(--font-display, "Noto Serif SC", serif);
-    font-size: clamp(2.2rem, 5vw, 3.85rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.12;
-    overflow-wrap: anywhere;
-  }
-
-  .term-heading__count {
+  .term-count {
     display: flex;
     align-items: baseline;
-    gap: 0.55rem;
-    margin: 0 0 0.3rem;
+    gap: 0.5rem;
+    margin: 0;
     white-space: nowrap;
   }
 
-  .term-heading__description {
-    max-width: 36rem;
-    margin: 1rem 0 0;
-    color: var(--color-text-muted, color-mix(in srgb, currentColor 65%, transparent));
-    line-height: 1.8;
-  }
-
-  .term-heading__count strong {
-    color: var(--color-accent-pink, #d65782);
-    font-family: var(--font-display, ui-serif, serif);
-    font-size: clamp(2rem, 4vw, 3rem);
+  .term-count strong {
+    color: var(--color-accent-strong);
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.6vw, 2.5rem);
     font-variant-numeric: tabular-nums;
-    font-weight: 560;
+    font-weight: 700;
     line-height: 1;
   }
 
-  .term-heading__count span {
-    color: var(--color-text-muted, color-mix(in srgb, currentColor 62%, transparent));
-    font-size: 0.75rem;
+  .term-count span {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
   }
 
   .post-list {
-    max-width: 58rem;
-    margin-inline: auto;
+    max-width: 64rem;
+    margin-inline: 0;
   }
 
   .back-link {
     display: inline-flex;
-    gap: 0.55rem;
-    margin-top: clamp(2.5rem, 6vw, 4.5rem);
-    color: var(--color-accent-cyan-strong, var(--color-accent-cyan, #087f8c));
-    font-size: 0.8rem;
-    font-weight: 720;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.5rem;
+    margin-top: clamp(2.25rem, 5vw, 3.75rem);
+    color: var(--color-accent-strong);
+    font-size: var(--text-sm);
+    font-weight: 700;
     text-underline-offset: 0.25em;
   }
 
   .empty-state {
     padding: clamp(2.5rem, 8vw, 5rem);
-    border-block: 1px solid var(--color-border, color-mix(in srgb, currentColor 18%, transparent));
+    border-block: 1px solid var(--color-border);
     text-align: center;
   }
 
   .empty-state h2 {
-    font-family: var(--font-display, ui-serif, serif);
+    margin: 0 0 0.5rem;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
   }
 
-  @media (max-width: 580px) {
-    .term-heading {
-      align-items: start;
-      flex-direction: column;
-    }
+  .empty-state p {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-base);
   }
 </style>

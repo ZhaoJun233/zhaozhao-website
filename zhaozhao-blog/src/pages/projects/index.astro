@@ -1,4 +1,5 @@
 ---
+import PageHeader from "../../components/layout/PageHeader.astro";
 import ProjectCard from "../../components/project/ProjectCard.astro";
 import ProjectFilters, { type ProjectStatus } from "../../components/project/ProjectFilters.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -27,41 +28,34 @@ const copy = editorial.pageCopy.projects;
   page="projects"
   class="projects-page"
 >
-  <section class="projects-hero" aria-labelledby="projects-title">
-    <div class="site-container projects-hero__inner" data-reveal>
-      <div>
-        <p class="eyebrow">{copy.eyebrow}</p>
-        <h1 id="projects-title">{copy.heading}</h1>
-      </div>
-      <div class="projects-hero__aside">
-        <p>{copy.introduction}</p>
-        <dl aria-label="项目概览">
+  <section class="projects-browser section-band" data-project-browser aria-labelledby="projects-title">
+    <div class="site-container">
+      <PageHeader
+        title={copy.heading}
+        titleId="projects-title"
+        description={copy.introduction}
+      >
+        <dl slot="aside" class="projects-stats" aria-label="项目概览">
           <div><dt>全部</dt><dd>{projects.length}</dd></div>
           <div><dt>进行中</dt><dd>{counts.active}</dd></div>
           <div><dt>已完成</dt><dd>{counts.completed}</dd></div>
         </dl>
-      </div>
-    </div>
-  </section>
+      </PageHeader>
 
-  <section class="projects-browser" data-project-browser aria-label="项目列表">
-    <div class="site-container">
       <ProjectFilters total={projects.length} counts={counts} />
 
       {projects.length > 0 ? (
-        <div class="projects-grid" id="project-grid" data-reveal-stagger="90">
+        <div class="projects-grid" id="project-grid">
           {projects.map((project, index) => <ProjectCard project={project} index={index} />)}
         </div>
       ) : (
         <div class="projects-empty" role="status">
-          <span aria-hidden="true">○</span>
           <h2>{copy.emptyTitle}</h2>
           <p>{copy.emptyDescription}</p>
         </div>
       )}
 
       <div class="projects-empty" data-project-empty role="status" hidden>
-        <span aria-hidden="true">○</span>
         <h2>{copy.filteredEmptyTitle}</h2>
         <p>{copy.filteredEmptyDescription}</p>
       </div>
@@ -78,135 +72,70 @@ const copy = editorial.pageCopy.projects;
     overflow: clip;
   }
 
-  .projects-hero {
-    position: relative;
-    padding-block: clamp(3.5rem, 7vw, 5.75rem) clamp(3rem, 6vw, 4.75rem);
-    border-block-end: 1px solid var(--color-border);
-  }
-
-  .projects-hero::before {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(circle at 82% 18%, color-mix(in srgb, var(--color-pink-soft) 72%, transparent), transparent 24rem),
-      linear-gradient(120deg, color-mix(in srgb, var(--color-accent-soft) 52%, transparent), transparent 47%);
-    content: "";
-    pointer-events: none;
-  }
-
-  .projects-hero__inner {
-    position: relative;
+  .projects-stats {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.65fr);
-    align-items: end;
-    gap: clamp(2rem, 6vw, 6rem);
-  }
-
-  .projects-hero h1 {
-    max-inline-size: none;
+    grid-template-columns: repeat(3, minmax(4.2rem, 1fr));
+    gap: 1.25rem;
     margin: 0;
-    font-size: clamp(2.15rem, 4.8vw, 3.75rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.18;
-    text-wrap: pretty;
   }
 
-  .projects-hero__aside > p {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: 0.88rem;
-    line-height: 1.9;
-  }
-
-  .projects-hero__aside dl {
+  .projects-stats div {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.8rem;
-    margin: 2rem 0 0;
-    padding-block-start: 1rem;
-    border-block-start: 1px solid var(--color-border);
+    gap: 0.25rem;
   }
 
-  .projects-hero__aside dl div {
-    display: grid;
-  }
-
-  .projects-hero__aside dt {
+  .projects-stats dt {
     color: var(--color-text-muted);
-    font-size: 0.62rem;
+    font-size: var(--text-min);
   }
 
-  .projects-hero__aside dd {
+  .projects-stats dd {
     margin: 0;
     color: var(--color-accent-strong);
     font-family: var(--font-serif);
-    font-size: 1.55rem;
+    font-size: 1.65rem;
     font-variant-numeric: tabular-nums;
-    line-height: 1.2;
-  }
-
-  .projects-browser {
-    padding-block: clamp(3rem, 7vw, 5rem) clamp(5rem, 10vw, 8rem);
+    font-weight: 700;
+    line-height: 1.15;
   }
 
   .projects-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(0.85rem, 2vw, 1.35rem);
-    padding-block-start: clamp(2rem, 5vw, 3.5rem);
+    gap: clamp(1rem, 2.2vw, 1.5rem);
+    padding-block-start: clamp(2rem, 4.5vw, 3rem);
   }
 
   .projects-empty {
     display: grid;
-    min-block-size: 17rem;
+    min-block-size: 14rem;
     place-items: center;
     align-content: center;
-    margin-block-start: clamp(2rem, 5vw, 3.5rem);
-    padding: 2rem;
+    margin-block-start: clamp(2rem, 4.5vw, 3rem);
+    padding: clamp(2rem, 6vw, 3.5rem);
     border-block: 1px solid var(--color-border);
     text-align: center;
   }
 
-  .projects-empty span {
-    color: var(--color-pink);
-    font-family: var(--font-serif);
-    font-size: 2.5rem;
-    line-height: 1;
-  }
-
   .projects-empty h2 {
-    margin: 0.65rem 0 0.35rem;
-    font-size: 1.45rem;
+    margin: 0 0 0.45rem;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
   }
 
   .projects-empty p {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: 0.82rem;
+    font-size: var(--text-base);
   }
 
-  @media (max-width: 940px) {
-    .projects-hero__inner {
-      grid-template-columns: 1fr;
-      align-items: start;
-      gap: 2rem;
-    }
-
-    .projects-hero__aside {
-      max-inline-size: 36rem;
-    }
-
+  @media (max-width: 899px) {
     .projects-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @media (max-width: 620px) {
-    .projects-hero h1 {
-      font-size: clamp(2.45rem, 13vw, 4.2rem);
-    }
-
+  @media (max-width: 639px) {
     .projects-grid {
       grid-template-columns: 1fr;
     }

@@ -1,9 +1,10 @@
 ---
 import { env } from "cloudflare:workers";
+import PageHeader from "../components/layout/PageHeader.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
 import { getDatabase } from "../lib/cloudflare/bindings";
 import { listApprovedMessages } from "../lib/database/message-repository";
 import { loadRuntimeEditorial, loadRuntimeProfile } from "../lib/runtime-content";
-import BaseLayout from "../layouts/BaseLayout.astro";
 
 const [profile, editorial] = await Promise.all([loadRuntimeProfile(), loadRuntimeEditorial()]);
 const guestbookContent = editorial.guestbook;
@@ -18,65 +19,76 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
   page="guestbook"
   class="guestbook-page"
 >
-  <section class="guestbook-hero" aria-labelledby="guestbook-title">
-    <div class="site-container guestbook-hero__inner" data-reveal>
-      <div class="guestbook-hero__number" aria-hidden="true">
-        <span>{hero.badge === hero.title ? "ECHO" : hero.badge}</span>
-        {hero.badge === hero.title && <small>海风回声</small>}
-      </div>
-      <div>
-        <p class="eyebrow">{hero.eyebrow}</p>
-        <h1 id="guestbook-title">{hero.title}</h1>
-        <p>
-          {hero.description}
+  <section class="guestbook-content section-band" aria-labelledby="guestbook-title">
+    <div class="site-container">
+      <PageHeader
+        title={hero.title}
+        titleId="guestbook-title"
+        description={hero.description}
+      >
+        <p slot="aside" class="guestbook-count">
+          <strong>{messages.length}</strong>
+          <span>条公开留言</span>
         </p>
-      </div>
-    </div>
-  </section>
+      </PageHeader>
 
-  <section class="guestbook-content" aria-labelledby="guestbook-discussion-title">
-    <div class="site-container guestbook-shell">
-      <aside class="guestbook-notes" aria-labelledby="guestbook-notes-title" data-reveal="fade">
-        <p class="eyebrow">{guidelines.eyebrow}</p>
-        <h2 id="guestbook-notes-title">{guidelines.title}</h2>
-        <ol>
-          {guidelines.items.map((item, index) => (
-            <li><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></li>
-          ))}
-        </ol>
-        <a href="#guestbook-form">{guidelines.setupLabel} <span aria-hidden="true">→</span></a>
-      </aside>
+      <div class="guestbook-shell">
+        <aside class="guestbook-notes" aria-labelledby="guestbook-notes-title">
+          <h2 id="guestbook-notes-title">{guidelines.title}</h2>
+          <ol>
+            {guidelines.items.map((item) => (
+              <li><p>{item}</p></li>
+            ))}
+          </ol>
+          <a href="#guestbook-form">{guidelines.setupLabel} <span aria-hidden="true">→</span></a>
+        </aside>
 
-      <div class="guestbook-discussion" data-guestbook-term="guestbook" data-reveal>
-        <header>
-          <p class="eyebrow">{discussion.eyebrow}</p>
-          <h2 id="guestbook-discussion-title">{discussion.title}</h2>
-          <p>{discussion.description}</p>
-        </header>
-        <form id="guestbook-form" class="guestbook-form" data-guestbook-form>
-          <div class="guestbook-form__grid">
-            <label><span>昵称 *</span><input name="name" maxlength="40" autocomplete="nickname" required /></label>
-            <label><span>邮箱</span><input name="email" type="email" autocomplete="email" placeholder="仅博主可见" /></label>
-          </div>
-          <label><span>个人网站</span><input name="website" type="url" autocomplete="url" placeholder="https://" /></label>
-          <label><span>留言 *</span><textarea name="content" minlength="2" maxlength="2000" required></textarea></label>
-          <label class="guestbook-honeypot" aria-hidden="true"><span>公司</span><input name="company" tabindex="-1" autocomplete="off" /></label>
-          {turnstileSiteKey && <div class="guestbook-turnstile" data-turnstile-sitekey={turnstileSiteKey}></div>}
-          <div class="guestbook-form__footer">
-            <p data-guestbook-status aria-live="polite">留言将在审核后公开。</p>
-            <button type="submit">提交留言 <span aria-hidden="true">→</span></button>
-          </div>
-        </form>
+        <div class="guestbook-discussion" data-guestbook-term="guestbook">
+          <header>
+            <h2 id="guestbook-discussion-title">{discussion.title}</h2>
+            <p>{discussion.description}</p>
+          </header>
+          <form id="guestbook-form" class="guestbook-form" data-guestbook-form>
+            <div class="guestbook-form__grid">
+              <label><span>昵称 *</span><input name="name" maxlength="40" autocomplete="nickname" required /></label>
+              <label><span>邮箱</span><input name="email" type="email" autocomplete="email" placeholder="仅博主可见" /></label>
+            </div>
+            <label><span>个人网站</span><input name="website" type="url" autocomplete="url" placeholder="https://" /></label>
+            <label><span>留言 *</span><textarea name="content" minlength="2" maxlength="2000" required></textarea></label>
+            <label class="guestbook-honeypot" aria-hidden="true"><span>公司</span><input name="company" tabindex="-1" autocomplete="off" /></label>
+            {turnstileSiteKey && <div class="guestbook-turnstile" data-turnstile-sitekey={turnstileSiteKey}></div>}
+            <div class="guestbook-form__footer">
+              <p data-guestbook-status aria-live="polite">留言将在审核后公开。</p>
+              <button type="submit">提交留言 <span aria-hidden="true">→</span></button>
+            </div>
+          </form>
 
-        <section class="guestbook-messages" aria-labelledby="guestbook-messages-title">
-          <header><p class="eyebrow">Published notes</p><h3 id="guestbook-messages-title">已经留下的回声</h3><span>{messages.length} 条公开留言</span></header>
-          {messages.length > 0 ? <ol>
-            {messages.map((message, index) => <li>
-              <div><span>{String(index + 1).padStart(2, "0")}</span>{message.website ? <a href={message.website} rel="nofollow noreferrer noopener" target="_blank">{message.name}</a> : <strong>{message.name}</strong>}<time datetime={message.createdAt}>{new Date(message.createdAt).toLocaleDateString("zh-CN")}</time></div>
-              <p>{message.content}</p>
-            </li>)}
-          </ol> : <div class="guestbook-empty">第一条公开留言正在等待出现。</div>}
-        </section>
+          <section class="guestbook-messages" aria-labelledby="guestbook-messages-title">
+            <header>
+              <h3 id="guestbook-messages-title">已经留下的回声</h3>
+              <span>{messages.length} 条公开留言</span>
+            </header>
+            {messages.length > 0 ? (
+              <ol>
+                {messages.map((message) => (
+                  <li>
+                    <div class="guestbook-messages__meta">
+                      {message.website ? (
+                        <a href={message.website} rel="nofollow noreferrer noopener" target="_blank">{message.name}</a>
+                      ) : (
+                        <strong>{message.name}</strong>
+                      )}
+                      <time datetime={message.createdAt}>{new Date(message.createdAt).toLocaleDateString("zh-CN")}</time>
+                    </div>
+                    <p>{message.content}</p>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <div class="guestbook-empty">第一条公开留言正在等待出现。</div>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   </section>
@@ -87,90 +99,31 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
     overflow: clip;
   }
 
-  .guestbook-hero {
-    position: relative;
-    padding-block: clamp(3.5rem, 7vw, 5.75rem) clamp(3rem, 6vw, 4.75rem);
-    border-block-end: 1px solid var(--color-border);
-    background:
-      radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--color-pink-soft) 72%, transparent), transparent 25rem),
-      linear-gradient(120deg, color-mix(in srgb, var(--color-accent-soft) 50%, transparent), transparent 48%);
-  }
-
-  .guestbook-hero::after {
-    position: absolute;
-    inset-inline-end: clamp(1rem, 8vw, 8rem);
-    inset-block-end: -2.5rem;
-    inline-size: 7rem;
-    block-size: 7rem;
-    border: 1px solid color-mix(in srgb, var(--color-pink) 28%, transparent);
-    border-radius: 50%;
-    content: "";
-    pointer-events: none;
-  }
-
-  .guestbook-hero__inner {
-    display: grid;
-    grid-template-columns: auto minmax(0, 48rem);
-    align-items: center;
-    justify-content: start;
-    gap: clamp(1.75rem, 5.5vw, 4.5rem);
-  }
-
-  .guestbook-hero__number {
+  .guestbook-count {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    inline-size: clamp(6.4rem, 12vw, 8.8rem);
-    aspect-ratio: 1;
-    border: 1px solid color-mix(in srgb, var(--color-accent) 30%, var(--color-border));
-    border-radius: 50%;
-    background: var(--color-surface-raised);
-    box-shadow: var(--shadow-card);
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0;
+  }
+
+  .guestbook-count strong {
     color: var(--color-accent-strong);
     font-family: var(--font-serif);
-    text-align: center;
+    font-size: 2rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
   }
 
-  .guestbook-hero__number span {
-    font-size: clamp(1rem, 2vw, 1.3rem);
-    font-weight: 700;
-    letter-spacing: 0.14em;
-  }
-
-  .guestbook-hero__number small {
-    color: var(--color-pink-strong);
-    font-family: var(--font-sans);
-    font-size: 0.66rem;
-    letter-spacing: 0.12em;
-  }
-
-  .guestbook-hero h1 {
-    margin: 0;
-    font-size: clamp(2.4rem, 5.5vw, 4.1rem);
-    font-weight: 700;
-    letter-spacing: -0.035em;
-    line-height: 1.08;
-  }
-
-  .guestbook-hero__inner > div:last-child > p:last-child {
-    max-inline-size: 43rem;
-    margin: 1.25rem 0 0;
+  .guestbook-count span {
     color: var(--color-text-muted);
-    font-size: 0.9rem;
-    line-height: 1.9;
-  }
-
-  .guestbook-content {
-    padding-block: clamp(4.5rem, 10vw, 8rem);
+    font-size: var(--text-sm);
   }
 
   .guestbook-shell {
     display: grid;
     grid-template-columns: minmax(15rem, 0.42fr) minmax(0, 1fr);
     align-items: start;
-    gap: clamp(2.5rem, 8vw, 7rem);
+    gap: clamp(2.5rem, 7vw, 6rem);
   }
 
   .guestbook-notes {
@@ -181,47 +134,45 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
   .guestbook-notes h2,
   .guestbook-discussion h2 {
     margin: 0;
-    font-size: clamp(1.55rem, 3vw, 2.2rem);
-    letter-spacing: -0.035em;
+    font-family: var(--font-serif);
+    font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 
   .guestbook-notes ol {
-    margin: 1.6rem 0 1.5rem;
+    margin: 1.35rem 0 1.35rem;
     padding: 0;
     border-block-start: 1px solid var(--color-border);
     list-style: none;
   }
 
   .guestbook-notes li {
-    display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr);
-    gap: 0.75rem;
     padding-block: 0.9rem;
     border-block-end: 1px solid var(--color-border);
-  }
-
-  .guestbook-notes li span {
-    color: var(--color-pink);
-    font-family: var(--font-serif);
-    font-size: 0.7rem;
-    font-style: italic;
   }
 
   .guestbook-notes li p {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: 0.76rem;
+    font-size: var(--text-sm);
     line-height: 1.75;
   }
 
   .guestbook-notes > a {
     display: inline-flex;
+    min-block-size: 2.5rem;
     align-items: center;
-    gap: 0.7rem;
+    gap: 0.55rem;
     color: var(--color-accent-strong);
-    font-size: 0.72rem;
-    font-weight: 720;
+    font-size: var(--text-sm);
+    font-weight: 600;
     text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .guestbook-notes > a:hover {
+    text-decoration: underline;
   }
 
   .guestbook-discussion {
@@ -229,22 +180,22 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
   }
 
   .guestbook-discussion > header {
-    margin-block-end: 1.8rem;
-    padding-block-end: 1.4rem;
+    margin-block-end: 1.75rem;
+    padding-block-end: 1.25rem;
     border-block-end: 1px solid var(--color-border);
   }
 
-  .guestbook-discussion > header > p:last-child {
+  .guestbook-discussion > header > p {
     max-inline-size: 46rem;
-    margin: 0.75rem 0 0;
+    margin: 0.7rem 0 0;
     color: var(--color-text-muted);
-    font-size: 0.8rem;
-    line-height: 1.8;
+    font-size: var(--text-base);
+    line-height: 1.75;
   }
 
   .guestbook-form {
     display: grid;
-    gap: 1.05rem;
+    gap: 1.1rem;
     padding: clamp(1.35rem, 3.8vw, 2.1rem);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -260,26 +211,29 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
   .guestbook-form label:not(.guestbook-honeypot) {
     display: grid;
-    gap: 0.42rem;
+    gap: 0.45rem;
   }
 
   .guestbook-form label span {
     color: var(--color-text-soft);
-    font-size: 0.74rem;
-    font-weight: 680;
+    font-size: var(--text-sm);
+    font-weight: 600;
   }
 
   .guestbook-form input,
   .guestbook-form textarea {
     inline-size: 100%;
-    padding: 0.78rem 0.9rem;
+    padding: 0.75rem 0.9rem;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-bg);
     color: var(--color-text);
     font: inherit;
-    font-size: 0.86rem;
-    transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+    font-size: var(--text-base);
+    transition:
+      border-color var(--transition-fast),
+      box-shadow var(--transition-fast),
+      background-color var(--transition-fast);
   }
 
   .guestbook-form input:focus,
@@ -314,50 +268,114 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
   .guestbook-form__footer p {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: 0.72rem;
+    font-size: var(--text-sm);
   }
 
-  .guestbook-form__footer p[data-error] { color: var(--color-pink-strong); }
+  .guestbook-form__footer p[data-error] {
+    color: var(--color-danger);
+  }
 
   .guestbook-form button {
     display: inline-flex;
-    min-block-size: 2.65rem;
+    min-block-size: 2.75rem;
     align-items: center;
-    gap: 0.7rem;
-    padding: 0.65rem 1rem;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.65rem 1.15rem;
     border: 1px solid var(--color-accent-strong);
     border-radius: var(--radius-control);
     background: var(--color-accent-strong);
     color: var(--color-text-inverse);
-    font-size: 0.75rem;
-    font-weight: 730;
+    font-size: var(--text-sm);
+    font-weight: 600;
     cursor: pointer;
+    transition:
+      border-color var(--transition-fast),
+      background-color var(--transition-fast);
   }
 
-  .guestbook-messages { margin-block-start: 3rem; }
-  .guestbook-messages > header { display: grid; grid-template-columns: 1fr auto; align-items: end; padding-block-end: 1rem; border-block-end: 1px solid var(--color-border); }
-  .guestbook-messages > header .eyebrow { grid-column: 1 / -1; }
-  .guestbook-messages h3 { margin: 0; font-size: clamp(1.4rem, 3vw, 2rem); }
-  .guestbook-messages > header > span { color: var(--color-text-muted); font-size: 0.7rem; }
-  .guestbook-messages ol { display: grid; gap: 0.85rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
-  .guestbook-messages li { padding: 1.15rem 1.3rem; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface-raised); box-shadow: var(--shadow-card); }
-  .guestbook-messages li > div { display: flex; align-items: baseline; gap: 0.75rem; }
-  .guestbook-messages li > div > span { color: var(--color-pink); font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; }
-  .guestbook-messages li strong, .guestbook-messages li a { font-size: 0.88rem; }
-  .guestbook-messages time { margin-inline-start: auto; color: var(--color-text-muted); font-size: 0.7rem; }
-  .guestbook-messages li p { margin: 0.65rem 0 0; color: var(--color-text-soft); font-size: 0.88rem; line-height: 1.82; white-space: pre-wrap; }
-  .guestbook-empty { padding: 2rem 0; color: var(--color-text-muted); font-size: 0.78rem; }
+  .guestbook-form button:hover {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
 
-  @media (max-width: 760px) {
-    .guestbook-hero__inner {
-      grid-template-columns: 1fr;
-      gap: 1.5rem;
-    }
+  .guestbook-messages {
+    margin-block-start: 3rem;
+  }
 
-    .guestbook-hero__number {
-      inline-size: 6rem;
-    }
+  .guestbook-messages > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-block-end: 1rem;
+    border-block-end: 1px solid var(--color-border);
+  }
 
+  .guestbook-messages h3 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+  }
+
+  .guestbook-messages > header > span {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .guestbook-messages ol {
+    display: grid;
+    gap: 0.9rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .guestbook-messages li {
+    padding: 1.2rem 1.35rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-card);
+  }
+
+  .guestbook-messages__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .guestbook-messages li strong,
+  .guestbook-messages li a {
+    font-size: var(--text-base);
+    font-weight: 600;
+  }
+
+  .guestbook-messages time {
+    color: var(--color-text-muted);
+    font-size: var(--text-min);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .guestbook-messages li p {
+    margin: 0.65rem 0 0;
+    color: var(--color-text-soft);
+    font-size: var(--text-base);
+    line-height: 1.78;
+    white-space: pre-wrap;
+  }
+
+  .guestbook-empty {
+    padding: 2rem 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  @media (max-width: 899px) {
     .guestbook-shell {
       grid-template-columns: 1fr;
     }
@@ -365,8 +383,25 @@ const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
     .guestbook-notes {
       position: static;
     }
+  }
 
-    .guestbook-form__grid { grid-template-columns: 1fr; }
-    .guestbook-form__footer { align-items: stretch; flex-direction: column; }
+  @media (max-width: 639px) {
+    .guestbook-form__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .guestbook-form__footer {
+      align-items: stretch;
+      flex-direction: column;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .guestbook-notes > a,
+    .guestbook-form input,
+    .guestbook-form textarea,
+    .guestbook-form button {
+      transition: none;
+    }
   }
 </style>

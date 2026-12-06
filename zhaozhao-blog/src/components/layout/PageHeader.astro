@@ -1,0 +1,149 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+  titleId?: string;
+  backHref?: string;
+  backLabel?: string;
+  compact?: boolean;
+  class?: string;
+}
+
+const {
+  title,
+  description,
+  titleId,
+  backHref,
+  backLabel,
+  compact = false,
+  class: className,
+} = Astro.props;
+
+const hasAside = Astro.slots.has("aside");
+const hasBelow = Astro.slots.has("below");
+---
+
+<header class:list={["page-header", compact && "page-header--compact", className]}>
+  <div class:list={["page-header__top", hasAside && "page-header__top--split"]}>
+    <div class="page-header__main">
+      {backHref && backLabel && (
+        <a class="page-header__back" href={backHref}>
+          <span aria-hidden="true">←</span>
+          <span>{backLabel}</span>
+        </a>
+      )}
+      <h1 id={titleId}>{title}</h1>
+      {description && <p class="page-header__description">{description}</p>}
+    </div>
+    {hasAside && (
+      <div class="page-header__aside">
+        <slot name="aside" />
+      </div>
+    )}
+  </div>
+  {hasBelow && (
+    <div class="page-header__below">
+      <slot name="below" />
+    </div>
+  )}
+</header>
+
+<style>
+  .page-header {
+    padding-block-end: clamp(1.75rem, 3.5vw, 2.75rem);
+    margin-block-end: clamp(2.25rem, 5vw, 3.75rem);
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .page-header--compact {
+    padding-block-end: clamp(1.35rem, 2.8vw, 2rem);
+    margin-block-end: clamp(1.75rem, 4vw, 2.75rem);
+  }
+
+  .page-header__top {
+    display: block;
+  }
+
+  .page-header__top--split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: clamp(1.5rem, 4vw, 4rem);
+  }
+
+  .page-header__main {
+    min-inline-size: 0;
+  }
+
+  .page-header__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-block-size: 2.25rem;
+    margin-block-end: 0.85rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      color var(--transition-fast),
+      transform var(--transition-fast);
+  }
+
+  .page-header__back:hover {
+    color: var(--color-accent-strong);
+    transform: translateX(-2px);
+  }
+
+  .page-header h1 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-page-title);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.16;
+    text-wrap: balance;
+  }
+
+  .page-header__description {
+    max-inline-size: 42rem;
+    margin: 0.95rem 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-base);
+    line-height: 1.8;
+  }
+
+  .page-header__aside {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: end;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .page-header__below {
+    margin-block-start: clamp(1.25rem, 3vw, 1.75rem);
+  }
+
+  @media (max-width: 899px) {
+    .page-header__top--split {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      gap: 1.35rem;
+    }
+
+    .page-header__aside {
+      justify-items: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page-header__back {
+      transition: none;
+    }
+
+    .page-header__back:hover {
+      transform: none;
+    }
+  }
+</style>

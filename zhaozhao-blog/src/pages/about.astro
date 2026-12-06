@@ -1,5 +1,6 @@
 ---
 import { BriefcaseBusiness, ExternalLink, Github, Globe2, Mail, MapPin, Rss } from "lucide-astro";
+import SectionHeader from "../components/layout/SectionHeader.astro";
 import { loadRuntimeEditorial, loadRuntimeProfile } from "../lib/runtime-content";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
@@ -24,7 +25,7 @@ const profileDetails = [
   class="about-page"
 >
   <section class="about-hero" aria-labelledby="about-title">
-    <figure class="about-artwork">
+    <div class="about-artwork">
       <img
         src={artwork.imageUrl}
         alt={artwork.alt}
@@ -33,22 +34,10 @@ const profileDetails = [
         fetchpriority="high"
       />
       <div class="about-artwork__veil" aria-hidden="true"></div>
-      <figcaption>
-        <span>{artwork.title}</span>
-        <a
-          href={artwork.sourceUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-          aria-label={`查看《${artwork.title}》来源（Bilibili）`}
-        >
-          画面：{artwork.uploader}
-          <ExternalLink size={14} stroke-width={1.8} aria-hidden="true" />
-        </a>
-      </figcaption>
-    </figure>
+    </div>
 
     <div class="site-container about-profile">
-      <div class="about-profile__avatar" data-reveal="scale">
+      <div class="about-profile__avatar">
         <img
           src={profile.avatarUrl}
           alt={`${profile.name} 的头像`}
@@ -57,16 +46,15 @@ const profileDetails = [
           loading="eager"
         />
       </div>
-      <div class="about-profile__copy" data-reveal>
-        <p class="eyebrow">{hero.eyebrow}</p>
+      <div class="about-profile__copy">
         <h1 id="about-title">{profile.name}</h1>
         <p class="about-profile__bio">{profile.bio}</p>
         {profile.motto && <blockquote class="about-profile__motto">{profile.motto}</blockquote>}
         {profileDetails.length > 0 && (
           <dl class="about-profile__details">
             {profileDetails.map(({ label, value, href, icon: Icon }) => (
-              <div>
-                <dt><Icon size={14} stroke-width={1.8} aria-hidden="true" />{label}</dt>
+              <div class:list={[href?.startsWith("mailto:") && "about-profile__detail--email"]}>
+                <dt><Icon size={15} stroke-width={1.8} aria-hidden="true" />{label}</dt>
                 <dd>{href
                   ? <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noreferrer noopener" : undefined}>{value}</a>
                   : value}</dd>
@@ -74,11 +62,9 @@ const profileDetails = [
             ))}
           </dl>
         )}
-        <p>
-          {hero.introduction}
-        </p>
+        <p>{hero.introduction}</p>
       </div>
-      <nav class="about-profile__links" aria-label="联系与订阅" data-reveal>
+      <nav class="about-profile__links" aria-label="联系与订阅">
         <a href="/guestbook/">{hero.guestbookLabel} <span aria-hidden="true">→</span></a>
         <a href="/rss.xml">
           <Rss size={15} stroke-width={1.8} aria-hidden="true" /> {hero.rssLabel}
@@ -88,20 +74,32 @@ const profileDetails = [
         </a>
       </nav>
     </div>
+
+    <p class="about-artwork-credit site-container">
+      <span>插画：{artwork.title}</span>
+      <a
+        href={artwork.sourceUrl}
+        target="_blank"
+        rel="noreferrer noopener"
+        aria-label={`查看《${artwork.title}》来源（Bilibili）`}
+      >
+        画面：{artwork.uploader}
+        <ExternalLink size={14} stroke-width={1.8} aria-hidden="true" />
+      </a>
+    </p>
   </section>
 
-  <section class="about-interests" aria-labelledby="interests-title">
+  <section class="about-interests section-band section-band--soft" aria-labelledby="interests-title">
     <div class="site-container">
-      <header class="about-section-heading" data-reveal>
-        <p class="eyebrow">{interests.eyebrow}</p>
-        <h2 id="interests-title">{interests.title}</h2>
-        <p>{interests.description}</p>
-      </header>
+      <SectionHeader
+        title={interests.title}
+        titleId="interests-title"
+        description={interests.description}
+      />
 
-      <ol class="interest-list" data-reveal-stagger="95">
-        {interests.items.map((interest, index) => (
-          <li data-reveal>
-            <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+      <ol class="interest-list">
+        {interests.items.map((interest) => (
+          <li>
             <h3>{interest.title}</h3>
             <p>{interest.description}</p>
           </li>
@@ -110,16 +108,13 @@ const profileDetails = [
     </div>
   </section>
 
-  <section class="about-workbench" aria-labelledby="tools-title">
-    <div class="site-container about-workbench__inner" data-reveal>
-      <div>
-        <p class="eyebrow">{workbench.eyebrow}</p>
+  <section class="about-workbench section-band" aria-labelledby="tools-title">
+    <div class="site-container about-workbench__inner">
+      <div class="about-workbench__lead">
         <h2 id="tools-title">{workbench.title}</h2>
       </div>
       <div class="about-workbench__copy">
-        <p>
-          {workbench.description}
-        </p>
+        <p>{workbench.description}</p>
         <ul aria-label="常用工具列表">
           {workbench.tools.map((tool) => <li>{tool}</li>)}
         </ul>
@@ -127,17 +122,17 @@ const profileDetails = [
     </div>
   </section>
 
-  <section class="about-timeline" aria-labelledby="timeline-title">
+  <section class="about-timeline section-band section-band--soft" aria-labelledby="timeline-title">
     <div class="site-container about-timeline__inner">
-      <header class="about-section-heading" data-reveal>
-        <p class="eyebrow">{timeline.eyebrow}</p>
-        <h2 id="timeline-title">{timeline.title}</h2>
-        <p>{timeline.description}</p>
-      </header>
+      <SectionHeader
+        title={timeline.title}
+        titleId="timeline-title"
+        description={timeline.description}
+      />
 
-      <ol class="timeline-list" data-reveal-stagger="110">
+      <ol class="timeline-list">
         {timeline.entries.map((entry) => (
-          <li data-reveal>
+          <li>
             <time datetime={entry.date.length === 7 ? `${entry.date}-01` : entry.date}>
               {entry.date.replaceAll("-", ".")}
             </time>
@@ -159,16 +154,16 @@ const profileDetails = [
 
   .about-hero {
     position: relative;
-    padding-block-end: clamp(4.5rem, 10vw, 8rem);
+    padding-block-end: clamp(3.5rem, 8vw, 6rem);
   }
 
   .about-artwork {
     position: relative;
     inline-size: 100%;
-    block-size: clamp(23rem, 54vw, 46rem);
+    block-size: clamp(22rem, 50vw, 42rem);
     margin: 0;
     overflow: hidden;
-    background: #272950;
+    background: var(--color-bg-soft);
   }
 
   .about-artwork :global(img) {
@@ -181,61 +176,8 @@ const profileDetails = [
   .about-artwork__veil {
     position: absolute;
     inset: 0;
-    background:
-      linear-gradient(180deg, rgb(18 25 45 / 5%) 35%, rgb(16 24 38 / 68%) 100%),
-      linear-gradient(90deg, rgb(17 104 123 / 10%), rgb(212 87 133 / 8%));
+    background: var(--overlay-artwork);
     pointer-events: none;
-  }
-
-  .about-artwork::after {
-    position: absolute;
-    inset: 1rem;
-    border: 1px solid rgb(255 255 255 / 34%);
-    content: "";
-    pointer-events: none;
-  }
-
-  .about-artwork figcaption {
-    position: absolute;
-    z-index: 2;
-    inset-inline: max(var(--page-gutter), calc((100vw - var(--content-width)) / 2));
-    inset-block-end: clamp(5rem, 9vw, 7rem);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    color: #fff;
-  }
-
-  .about-artwork figcaption > span {
-    padding: 0.28rem 0.72rem;
-    border-radius: var(--radius-pill);
-    background: rgb(16 24 40 / 68%);
-    font-family: var(--font-serif);
-    font-size: 0.82rem;
-    font-style: italic;
-    letter-spacing: 0.04em;
-  }
-
-  .about-artwork figcaption a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.3rem 0.78rem;
-    border: 1px solid rgb(255 255 255 / 26%);
-    border-radius: var(--radius-pill);
-    background: rgb(16 24 40 / 74%);
-    color: #f4f9fa;
-    font-size: 0.7rem;
-    font-weight: 660;
-    text-decoration: none;
-    transition: background-color var(--transition-fast), border-color var(--transition-fast);
-  }
-
-  .about-artwork figcaption a:hover {
-    border-color: rgb(255 255 255 / 54%);
-    background: rgb(16 24 40 / 80%);
-    color: #fff;
   }
 
   .about-profile {
@@ -245,7 +187,7 @@ const profileDetails = [
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: end;
     gap: clamp(1.4rem, 4vw, 3rem);
-    margin-block-start: clamp(-5.5rem, -7vw, -3.75rem);
+    margin-block-start: clamp(-5rem, -7vw, -3.5rem);
     padding: clamp(1.5rem, 4vw, 2.5rem);
     border: 1px solid var(--glass-border-subtle);
     border-radius: var(--radius-lg);
@@ -274,41 +216,41 @@ const profileDetails = [
 
   .about-profile__copy {
     max-inline-size: 42rem;
-  }
-
-  .about-profile__copy .eyebrow {
-    margin-block-end: 0.3rem;
+    min-inline-size: 0;
   }
 
   .about-profile h1 {
     margin: 0;
-    font-size: clamp(2.6rem, 6.2vw, 4.75rem);
+    font-size: clamp(2.4rem, 5.5vw, 4.25rem);
     font-weight: 700;
-    letter-spacing: -0.04em;
-    line-height: 1.02;
+    letter-spacing: -0.035em;
+    line-height: 1.06;
   }
 
   .about-profile__bio {
-    margin: 1.1rem 0 0 !important;
-    color: var(--color-text) !important;
-    font-weight: 720;
+    margin: 0.95rem 0 0;
+    color: var(--color-text);
+    font-size: var(--text-base);
+    font-weight: 600;
+    line-height: 1.75;
   }
 
   .about-profile__motto {
-    margin: 0.85rem 0 0;
-    padding-inline-start: 0.85rem;
+    margin: 0.9rem 0 0;
+    padding-inline-start: 0.9rem;
     border-inline-start: 2px solid var(--color-pink);
     color: var(--color-text-soft);
     font-family: var(--font-serif);
-    font-size: 0.82rem;
+    font-size: var(--text-base);
     font-style: italic;
+    line-height: 1.75;
   }
 
   .about-profile__details {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.55rem 1.15rem;
-    margin: 1rem 0 0;
+    gap: 0.65rem 1.35rem;
+    margin: 1.1rem 0 0;
   }
 
   .about-profile__details div,
@@ -318,23 +260,24 @@ const profileDetails = [
   }
 
   .about-profile__details div {
-    gap: 0.35rem;
+    gap: 0.4rem;
   }
 
   .about-profile__details dt {
-    gap: 0.3rem;
+    gap: 0.32rem;
     color: var(--color-text-muted);
-    font-size: 0.64rem;
+    font-size: var(--text-sm);
   }
 
   .about-profile__details dd {
     margin: 0;
     color: var(--color-text-soft);
-    font-size: 0.68rem;
+    font-size: var(--text-sm);
   }
 
   .about-profile__details a {
     color: var(--color-accent-strong);
+    font-weight: 600;
     text-decoration: none;
   }
 
@@ -342,67 +285,69 @@ const profileDetails = [
     text-decoration: underline;
   }
 
-  .about-profile__copy > p:not(.eyebrow) {
-    margin: 0.65rem 0 0;
+  .about-profile__detail--email dd a {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+    text-underline-offset: 0.2em;
+  }
+
+  .about-profile__copy > p:last-child {
+    margin: 0.95rem 0 0;
     color: var(--color-text-muted);
-    font-size: 0.86rem;
-    line-height: 1.85;
+    font-size: var(--text-base);
+    line-height: 1.8;
   }
 
   .about-profile__links {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.75rem;
-    padding-block-end: 0.2rem;
+    gap: 0.55rem;
   }
 
   .about-profile__links a {
     display: inline-flex;
+    min-block-size: 2.5rem;
     align-items: center;
     gap: 0.45rem;
-    font-size: 0.7rem;
-    font-weight: 720;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
+    transition: color var(--transition-fast);
   }
 
   .about-profile__links a:hover {
     color: var(--color-accent-strong);
   }
 
-  .about-interests {
-    padding-block: clamp(4rem, 9vw, 7rem);
-    border-block: 1px solid var(--color-border);
-    background: color-mix(in srgb, var(--color-bg-soft) 78%, transparent);
-  }
-
-  .about-section-heading {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.45fr);
-    align-items: end;
-    gap: 1rem 4rem;
-    margin-block-end: clamp(2.5rem, 6vw, 4rem);
-  }
-
-  .about-section-heading .eyebrow {
-    grid-column: 1 / -1;
-    margin: 0;
-  }
-
-  .about-section-heading h2 {
-    margin: 0;
-    font-size: clamp(2rem, 5vw, 3.7rem);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1.12;
-  }
-
-  .about-section-heading > p:last-child {
-    margin: 0 0 0.25rem;
+  .about-artwork-credit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem 1.25rem;
+    margin-block-start: 1.1rem;
+    margin-block-end: 0;
     color: var(--color-text-muted);
-    font-size: 0.84rem;
-    line-height: 1.8;
+    font-size: var(--text-min);
+    line-height: 1.5;
+  }
+
+  .about-artwork-credit a {
+    display: inline-flex;
+    min-block-size: 2.25rem;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--color-accent-strong);
+    font-weight: 600;
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .about-artwork-credit a:hover {
+    text-decoration: underline;
   }
 
   .interest-list {
@@ -416,84 +361,70 @@ const profileDetails = [
 
   .interest-list li {
     min-inline-size: 0;
-    padding: clamp(1.3rem, 3vw, 2rem);
+    padding: clamp(1.35rem, 3vw, 2rem);
     border-inline-end: 1px solid var(--color-border);
+    border-block-end: 1px solid var(--color-border);
   }
 
   .interest-list li:first-child {
     border-inline-start: 1px solid var(--color-border);
   }
 
-  .interest-list > li > span {
-    color: var(--color-pink);
-    font-family: var(--font-serif);
-    font-size: 0.72rem;
-    font-style: italic;
-  }
-
   .interest-list h3 {
-    margin: clamp(2.2rem, 5vw, 4rem) 0 0;
-    font-size: 1.15rem;
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-weight: 700;
   }
 
   .interest-list p {
-    margin: 0.65rem 0 0;
+    margin: 0.7rem 0 0;
     color: var(--color-text-muted);
-    font-size: 0.78rem;
+    font-size: var(--text-sm);
     line-height: 1.8;
-  }
-
-  .about-workbench {
-    padding-block: clamp(5rem, 11vw, 9rem);
   }
 
   .about-workbench__inner {
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(18rem, 0.75fr);
-    gap: clamp(2rem, 9vw, 9rem);
+    align-items: start;
+    gap: clamp(2rem, 8vw, 7rem);
   }
 
   .about-workbench h2 {
     max-inline-size: 16ch;
     margin: 0;
-    font-size: clamp(2.15rem, 5vw, 4rem);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1.1;
+    font-family: var(--font-serif);
+    font-size: var(--text-section-title);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
   }
 
   .about-workbench__copy > p {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: 0.87rem;
-    line-height: 1.9;
+    font-size: var(--text-base);
+    line-height: 1.85;
   }
 
   .about-workbench__copy ul {
     display: flex;
     flex-wrap: wrap;
     gap: 0.55rem;
-    margin: 1.6rem 0 0;
+    margin: 1.5rem 0 0;
     padding: 0;
     list-style: none;
   }
 
   .about-workbench__copy li {
-    padding: 0.48rem 0.7rem;
+    padding: 0.45rem 0.8rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-pill);
-    background: var(--color-surface);
+    background: var(--color-surface-raised);
     color: var(--color-text-soft);
-    font-size: 0.7rem;
-    font-weight: 680;
-  }
-
-  .about-timeline {
-    padding-block: clamp(4.5rem, 10vw, 8rem);
-    border-block-start: 1px solid var(--color-border);
-    background:
-      radial-gradient(circle at 92% 18%, color-mix(in srgb, var(--color-pink-soft) 55%, transparent), transparent 24rem),
-      color-mix(in srgb, var(--color-bg-soft) 82%, transparent);
+    font-size: var(--text-sm);
+    font-weight: 600;
   }
 
   .timeline-list {
@@ -517,12 +448,12 @@ const profileDetails = [
     display: grid;
     grid-template-columns: 7rem minmax(0, 1fr);
     gap: clamp(2rem, 5vw, 4rem);
-    padding-block: 1.4rem;
+    padding-block: 1.35rem;
   }
 
   .timeline-list li::before {
     position: absolute;
-    inset-block-start: 2rem;
+    inset-block-start: 1.85rem;
     inset-inline-start: 7.93rem;
     inline-size: 0.68rem;
     block-size: 0.68rem;
@@ -537,8 +468,9 @@ const profileDetails = [
     padding-block-start: 0.2rem;
     color: var(--color-accent-strong);
     font-family: var(--font-serif);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
+    font-weight: 600;
     text-align: end;
   }
 
@@ -550,17 +482,18 @@ const profileDetails = [
 
   .timeline-list h3 {
     margin: 0;
-    font-size: 1.08rem;
+    font-size: 1.15rem;
+    font-weight: 700;
   }
 
   .timeline-list p {
     margin: 0.5rem 0 0;
     color: var(--color-text-muted);
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     line-height: 1.8;
   }
 
-  @media (max-width: 920px) {
+  @media (max-width: 899px) {
     .about-profile {
       grid-template-columns: auto minmax(0, 1fr);
       align-items: start;
@@ -570,32 +503,34 @@ const profileDetails = [
       grid-column: 2;
       flex-direction: row;
       flex-wrap: wrap;
+      gap: 0.55rem 1.25rem;
+    }
+
+    .about-artwork-credit {
+      justify-content: flex-start;
     }
 
     .interest-list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .interest-list li:nth-child(3) {
+    .interest-list li:nth-child(odd) {
       border-inline-start: 1px solid var(--color-border);
+    }
+
+    .about-workbench__inner {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
     }
   }
 
-  @media (max-width: 680px) {
+  @media (max-width: 639px) {
     .about-artwork {
-      block-size: clamp(22rem, 118vw, 31rem);
+      block-size: clamp(19rem, 96vw, 27rem);
     }
 
     .about-artwork :global(img) {
       object-position: 40% center;
-    }
-
-    .about-artwork figcaption > span {
-      display: none;
-    }
-
-    .about-artwork figcaption a {
-      margin-inline-start: auto;
     }
 
     .about-profile {
@@ -614,25 +549,13 @@ const profileDetails = [
       grid-column: auto;
     }
 
-    .about-section-heading,
-    .about-workbench__inner {
-      grid-template-columns: 1fr;
-      align-items: start;
-      gap: 1.2rem;
-    }
-
     .interest-list {
       grid-template-columns: 1fr;
     }
 
     .interest-list li,
-    .interest-list li:nth-child(3) {
+    .interest-list li:nth-child(odd) {
       border-inline: 1px solid var(--color-border);
-      border-block-end: 1px solid var(--color-border);
-    }
-
-    .interest-list h3 {
-      margin-block-start: 1.5rem;
     }
 
     .timeline-list::before {
@@ -651,6 +574,13 @@ const profileDetails = [
 
     .timeline-list time {
       text-align: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .about-profile__links a,
+    .about-artwork-credit a {
+      transition: none;
     }
   }
 </style>

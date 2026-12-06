@@ -41,10 +41,14 @@ function updateControls(preference: ThemePreference): void {
   });
 }
 
-function applyTheme(preference: ThemePreference): void {
+function applyThemeToDocument(targetDocument: Document, preference: ThemePreference): void {
   const resolved = resolveTheme(preference);
-  document.documentElement.dataset.theme = resolved;
-  document.documentElement.style.colorScheme = resolved;
+  targetDocument.documentElement.dataset.theme = resolved;
+  targetDocument.documentElement.style.colorScheme = resolved;
+}
+
+function applyTheme(preference: ThemePreference): void {
+  applyThemeToDocument(document, preference);
   updateControls(preference);
 }
 
@@ -139,4 +143,13 @@ document.addEventListener("click", (event) => {
 });
 
 initializeTheme();
+document.addEventListener("astro:before-swap", (event) => {
+  const swapEvent = event as Event & { newDocument?: Document };
+  if (swapEvent.newDocument) {
+    applyThemeToDocument(swapEvent.newDocument, readPreference());
+  }
+});
+document.addEventListener("astro:after-swap", () => {
+  applyTheme(readPreference());
+});
 document.addEventListener("astro:page-load", initializeTheme);

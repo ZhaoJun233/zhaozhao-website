@@ -1,10 +1,10 @@
 import { compactWeatherSymbol, compactWeatherText } from "../lib/header-widgets";
-
-interface CompactWeatherSnapshot {
-  area: string;
-  code: number;
-  temperature: number;
-}
+import {
+  WEATHER_REFRESH_MS,
+  getCachedWeather,
+  requestWeatherSnapshot,
+  type WeatherSnapshot,
+} from "./weather-bus";
 
 const desktopHeaderWeatherQuery = window.matchMedia("(min-width: 1121px)");
 
@@ -20,7 +20,7 @@ function initializeHeaderWeather(): void {
   const text = root.querySelector<HTMLElement>("[data-header-weather-text]");
   const endpoint = root.dataset.weatherEndpoint ?? "/api/weather/";
 
-  const applySnapshot = (snapshot: CompactWeatherSnapshot) => {
+  const applySnapshot = (snapshot: WeatherSnapshot) => {
     const label = compactWeatherText(snapshot.area, snapshot.temperature);
     if (symbol) symbol.textContent = compactWeatherSymbol(snapshot.code);
     if (text) text.textContent = label;
@@ -29,7 +29,10 @@ function initializeHeaderWeather(): void {
   };
 
   if (root.dataset.weatherReady === "true") {
-    if (
+    const cached = getCachedWeather();
+    if (cached) {
+      applySnapshot(cached);
+    } else if (
       desktopHeaderWeatherQuery.matches &&
       root.dataset.weatherLoaded !== "true" &&
       !hasActiveHomeWeather()
@@ -40,7 +43,6 @@ function initializeHeaderWeather(): void {
   }
   root.dataset.weatherReady = "true";
 
-  const refreshMs = 10 * 60 * 1000;
   let loading = false;
 
   const loadWeather = async (force = false) => {
@@ -50,13 +52,8 @@ function initializeHeaderWeather(): void {
     loading = true;
     root.setAttribute("aria-busy", "true");
     try {
-      const response = await fetch(endpoint, {
-        cache: "no-store",
-        headers: { accept: "application/json" },
-      });
-      const result = await response.json() as { data?: CompactWeatherSnapshot };
-      if (!response.ok || !result.data) throw new Error("天气读取失败");
-      applySnapshot(result.data);
+      const snapshot = await requestWeatherSnapshot(endpoint, { force });
+      applySnapshot(snapshot);
     } catch {
       if (root.dataset.weatherLoaded !== "true" && text) text.textContent = "天气暂不可用";
     } finally {
@@ -66,7 +63,7 @@ function initializeHeaderWeather(): void {
   };
 
   window.addEventListener("site:weather-snapshot", (event) => {
-    const detail = (event as CustomEvent<CompactWeatherSnapshot>).detail;
+    const detail = (event as CustomEvent<WeatherSnapshot>).detail;
     if (detail && typeof detail.area === "string" && typeof detail.temperature === "number") {
       applySnapshot(detail);
     }
@@ -80,9 +77,9 @@ function initializeHeaderWeather(): void {
 
   root.addEventListener("header-weather:refresh", () => void loadWeather());
   root.addEventListener("click", () => void loadWeather(true));
-  window.setInterval(() => void loadWeather(), refreshMs);
+  window.setInterval(() => void loadWeather(), WEATHER_REFRESH_MS);
 
-  // Yield one microtask/tick on initial load when homepage weather drawer is present
+  // Yield one microtask on initial load when homepage weather drawer is present
   // so Hero drawer can restore its saved state before deciding whether header fetches.
   if (document.querySelector("[data-home-weather-music]")) {
     queueMicrotask(() => void loadWeather());

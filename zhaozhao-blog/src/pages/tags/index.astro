@@ -1,4 +1,5 @@
 ---
+import PageHeader from "../../components/layout/PageHeader.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { buildTaxonomyIndex } from "../../lib/content";
 import { loadRuntimeEditorial, loadRuntimePosts, loadRuntimeProfile } from "../../lib/runtime-content";
@@ -15,23 +16,22 @@ const copy = editorial.pageCopy.tags;
   description={`${profile.name}：${copy.description}`}
   class="discovery-page"
 >
-  <section class="tags-page section" aria-labelledby="tags-title">
-    <div class="site-container tags-shell">
-      <header class="tags-heading" data-reveal>
-        <div>
-          <p class="eyebrow">{copy.eyebrow}</p>
-          <h1 id="tags-title">{copy.heading}</h1>
-        </div>
-        <div class="tags-heading__note">
-          <p>{copy.introduction}</p>
-          <p><strong>{tags.length}</strong> 个标签 · {posts.length} 篇文章</p>
-        </div>
-      </header>
+  <section class="tags-page section-band" aria-labelledby="tags-title">
+    <div class="site-container">
+      <PageHeader
+        title={copy.heading}
+        titleId="tags-title"
+        description={copy.introduction}
+      >
+        <p slot="aside" class="tags-stat">
+          <strong>{tags.length}</strong> 个标签 · {posts.length} 篇文章
+        </p>
+      </PageHeader>
 
       {tags.length > 0 ? (
         <ul class="tag-cloud" aria-label="全部文章标签">
-          {tags.map((tag, index) => (
-            <li style={`--tag-weight: ${tag.count / largestCount}; --tag-delay: ${index * 16}ms`}>
+          {tags.map((tag) => (
+            <li style={`--tag-weight: ${tag.count / largestCount};`}>
               <a href={encodeURI(`/tags/${tag.slug}/`)}>
                 <span class="tag-cloud__hash" aria-hidden="true">#</span>
                 <span>{tag.label}</span>
@@ -42,7 +42,6 @@ const copy = editorial.pageCopy.tags;
         </ul>
       ) : (
         <section class="empty-state" aria-labelledby="tags-empty-title">
-          <p aria-hidden="true">#</p>
           <h2 id="tags-empty-title">{copy.emptyTitle}</h2>
           <p>{copy.emptyDescription}</p>
         </section>
@@ -56,52 +55,20 @@ const copy = editorial.pageCopy.tags;
 </BaseLayout>
 
 <style>
-  .tags-page {
-    padding-block: clamp(4.5rem, 8.5vw, 7rem) clamp(4.5rem, 9vw, 7.5rem);
-  }
-
-  .tags-shell {
-    max-width: min(var(--content-width, 1180px), calc(100% - 2rem));
-  }
-
-  .tags-heading {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 0.8fr);
-    align-items: end;
-    gap: clamp(2rem, 6vw, 6rem);
-    margin-bottom: clamp(2.5rem, 6vw, 4.25rem);
-  }
-
-  .tags-heading h1 {
-    margin: 0.25rem 0 0;
-    font-family: var(--font-display, "Noto Serif SC", serif);
-    font-size: clamp(2.2rem, 5vw, 3.85rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-    text-wrap: pretty;
-  }
-
-  .tags-heading__note {
-    margin-bottom: 0.5rem;
-    color: var(--color-text-muted, color-mix(in srgb, currentColor 68%, transparent));
-    line-height: 1.9;
-  }
-
-  .tags-heading__note p {
+  .tags-stat {
     margin: 0;
-  }
-
-  .tags-heading__note p + p {
-    margin-top: 1rem;
-    font-size: 0.75rem;
-  }
-
-  .tags-heading__note strong {
-    color: var(--color-accent-cyan, #087f8c);
-    font-family: var(--font-display, ui-serif, serif);
-    font-size: 1.5rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .tags-stat strong {
+    color: var(--color-accent-strong);
+    font-family: var(--font-serif);
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1;
   }
 
   .tag-cloud {
@@ -109,128 +76,119 @@ const copy = editorial.pageCopy.tags;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: clamp(0.6rem, 1.5vw, 1rem);
-    min-height: 18rem;
+    gap: clamp(0.65rem, 1.5vw, 1rem);
+    min-height: 16rem;
     margin: 0;
-    padding: clamp(2rem, 7vw, 5.5rem);
-    border-block: 1px solid var(--color-border, color-mix(in srgb, currentColor 18%, transparent));
-    background:
-      radial-gradient(circle at 18% 28%, rgb(28 167 181 / 8%), transparent 26%),
-      radial-gradient(circle at 84% 74%, rgb(231 111 152 / 8%), transparent 24%);
+    padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 3vw, 2.5rem);
+    border-block: 1px solid var(--color-border);
+    background: var(--color-bg-soft);
+    border-radius: var(--radius-card);
     list-style: none;
-  }
-
-  .tag-cloud li {
-    animation: tag-arrive 450ms both;
-    animation-delay: var(--tag-delay);
   }
 
   .tag-cloud a {
     display: inline-flex;
-    align-items: baseline;
-    gap: 0.25rem;
-    padding: clamp(0.58rem, 1.5vw, 0.9rem) clamp(0.8rem, 2vw, 1.25rem);
+    align-items: center;
+    gap: 0.35rem;
+    min-block-size: 2.6rem;
+    padding: clamp(0.5rem, 1.2vw, 0.78rem) clamp(0.85rem, 1.8vw, 1.2rem);
     border: 1px solid color-mix(
       in srgb,
-      var(--color-accent-cyan, #1ca7b5) calc(12% + var(--tag-weight) * 24%),
-      var(--color-border, transparent)
+      var(--color-accent) calc(14% + var(--tag-weight) * 26%),
+      var(--color-border)
     );
-    border-radius: 999px;
-    color: inherit;
-    background: color-mix(
-      in srgb,
-      var(--color-surface, Canvas) calc(97% - var(--tag-weight) * 7%),
-      var(--color-accent-cyan, #1ca7b5) calc(3% + var(--tag-weight) * 7%)
-    );
-    font-family: var(--font-display, ui-serif, "Noto Serif SC", serif);
-    font-size: clamp(0.92rem, calc(0.92rem + var(--tag-weight) * 0.7rem), 1.7rem);
-    font-weight: calc(520 + var(--tag-weight) * 160);
-    line-height: 1;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    font-family: var(--font-serif);
+    font-size: clamp(0.9375rem, calc(0.9375rem + var(--tag-weight) * 0.45rem), 1.45rem);
+    font-weight: 600;
+    line-height: 1.15;
     text-decoration: none;
-    transition: border-color 180ms ease, color 180ms ease, transform 180ms ease;
+    transition:
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      background-color var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .tag-cloud a:hover {
-    border-color: var(--color-accent-pink, #d65782);
-    color: var(--color-accent-cyan-strong, var(--color-accent-cyan, #087f8c));
-    transform: translateY(-3px);
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-strong);
+    transform: translateY(-2px);
   }
 
   .tag-cloud a:focus-visible {
-    outline: var(--focus-ring, 3px solid #00a6b8);
-    outline-offset: 3px;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
   }
 
   .tag-cloud__hash {
-    color: var(--color-accent-pink, #d65782);
-    font-family: var(--font-body, sans-serif);
-    font-size: 0.66em;
-    font-weight: 800;
+    color: var(--color-pink);
+    font-family: var(--font-sans);
+    font-size: var(--text-min);
+    font-weight: 700;
   }
 
   .tag-cloud small {
-    color: var(--color-text-muted, color-mix(in srgb, currentColor 58%, transparent));
-    font-family: var(--font-body, sans-serif);
-    font-size: 0.46em;
+    color: var(--color-text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-min);
     font-variant-numeric: tabular-nums;
-    font-weight: 750;
+    font-weight: 700;
   }
 
   .taxonomy-switch {
     margin: 2.2rem 0 0 auto;
-    color: var(--color-text-muted, color-mix(in srgb, currentColor 68%, transparent));
-    font-size: 0.82rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
     text-align: right;
   }
 
   .taxonomy-switch a {
-    color: var(--color-accent-cyan-strong, var(--color-accent-cyan, #087f8c));
-    font-weight: 720;
+    color: var(--color-accent-strong);
+    font-weight: 700;
     text-underline-offset: 0.25em;
   }
 
   .empty-state {
     padding: clamp(2.5rem, 8vw, 5rem);
-    border-block: 1px solid var(--color-border, color-mix(in srgb, currentColor 18%, transparent));
+    border-block: 1px solid var(--color-border);
     text-align: center;
   }
 
-  .empty-state > p:first-child {
-    color: var(--color-accent-pink, #d65782);
-    font-size: 1.6rem;
-  }
-
   .empty-state h2 {
-    font-family: var(--font-display, ui-serif, serif);
+    margin: 0 0 0.5rem;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
   }
 
-  @keyframes tag-arrive {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
+  .empty-state p {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-base);
   }
 
-  @media (max-width: 760px) {
-    .tags-heading {
-      grid-template-columns: 1fr;
-      align-items: start;
-      gap: 1.5rem;
-    }
-
+  @media (max-width: 899px) {
     .tag-cloud {
       justify-content: flex-start;
       min-height: 12rem;
-      padding-inline: 0;
-      background: none;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .tag-cloud {
+      padding: 1.25rem;
+    }
+
+    .taxonomy-switch {
+      text-align: left;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .tag-cloud li {
-      animation: none;
-    }
-
     .tag-cloud a {
       transition: none;
     }

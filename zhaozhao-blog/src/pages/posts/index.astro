@@ -1,6 +1,7 @@
 ---
 import PostCard from "../../components/blog/PostCard.astro";
 import Pagination from "../../components/blog/Pagination.astro";
+import PageHeader from "../../components/layout/PageHeader.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { siteConfig } from "../../config/site";
 import { loadRuntimeEditorial, loadRuntimePosts, loadRuntimeProfile } from "../../lib/runtime-content";
@@ -17,35 +18,31 @@ const copy = editorial.pageCopy.posts;
   description={`${profile.name}：${copy.description}`}
   class="discovery-page"
 >
-  <section class="posts-page section" aria-labelledby="posts-title">
+  <section class="posts-page section-band" aria-labelledby="posts-title">
     <div class="site-container">
-      <header class="page-heading" data-reveal>
-        <div>
-          <p class="eyebrow">{copy.eyebrow}</p>
-          <h1 id="posts-title">{copy.heading}</h1>
-          <p class="page-heading__intro">
-            {copy.introduction}
-          </p>
-        </div>
-        <div class="page-heading__aside" aria-label="文章索引概览">
-          <p><strong>{page.total}</strong><span>篇已发布</span></p>
-          <nav aria-label="浏览方式">
+      <PageHeader
+        title={copy.heading}
+        titleId="posts-title"
+        description={copy.introduction}
+      >
+        <div slot="aside" class="posts-aside" aria-label="文章索引概览">
+          <p class="posts-aside__stat"><strong>{page.total}</strong><span>篇已发布</span></p>
+          <nav class="posts-aside__nav" aria-label="浏览方式">
             <a href="/categories/">按分类</a>
             <a href="/tags/">按标签</a>
             <a href="/archive/">时间归档</a>
           </nav>
         </div>
-      </header>
+      </PageHeader>
 
       {page.items.length > 0 ? (
-        <div class="post-list" data-reveal-stagger="90">
+        <div class="post-list">
           {page.items.map((post, itemIndex) => (
             <PostCard post={post} prominence="compact" index={itemIndex + 1} />
           ))}
         </div>
       ) : (
         <section class="empty-state" aria-labelledby="posts-empty-title">
-          <p aria-hidden="true">✦</p>
           <h2 id="posts-empty-title">{copy.emptyTitle}</h2>
           <p>{copy.emptyDescription}</p>
         </section>
@@ -57,86 +54,57 @@ const copy = editorial.pageCopy.posts;
 </BaseLayout>
 
 <style>
-  .posts-page {
-    padding-block: clamp(4.5rem, 8.5vw, 7rem) clamp(4.5rem, 9vw, 7.5rem);
-  }
-
-  .page-heading {
+  .posts-aside {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: clamp(2rem, 6vw, 5rem);
-    margin-bottom: clamp(2.25rem, 5.5vw, 4rem);
-    padding-bottom: clamp(1.6rem, 3.5vw, 2.5rem);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .page-heading h1 {
-    max-width: none;
-    margin: 0.25rem 0 0;
-    font-family: var(--font-display, "Noto Serif SC", serif);
-    font-size: clamp(2.2rem, 5vw, 3.85rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.12;
-  }
-
-  .page-heading__intro {
-    max-width: 38rem;
-    margin: 1rem 0 0;
-    color: var(--color-text-muted);
-    font-size: clamp(0.95rem, 1.8vw, 1.04rem);
-    line-height: 1.8;
-  }
-
-  .page-heading__aside {
-    display: grid;
-    min-width: min(100%, 15rem);
-    gap: 0.9rem;
+    gap: 0.85rem;
     justify-items: end;
   }
 
-  .page-heading__aside p {
+  .posts-aside__stat {
     display: flex;
     align-items: baseline;
-    gap: 0.55rem;
+    gap: 0.5rem;
     margin: 0;
   }
 
-  .page-heading__aside strong {
+  .posts-aside__stat strong {
     color: var(--color-accent-strong);
-    font-family: var(--font-display, serif);
-    font-size: 2.15rem;
+    font-family: var(--font-serif);
+    font-size: 2rem;
     font-variant-numeric: tabular-nums;
     line-height: 1;
   }
 
-  .page-heading__aside span {
+  .posts-aside__stat span {
     color: var(--color-text-muted);
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
   }
 
-  .page-heading__aside nav {
+  .posts-aside__nav {
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
   }
 
-  .page-heading__aside a {
+  .posts-aside__nav a {
     display: inline-flex;
     align-items: center;
-    padding: 0.34rem 0.72rem;
+    min-block-size: 2.25rem;
+    padding: 0.38rem 0.85rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-pill);
     background: var(--color-surface-raised);
     color: var(--color-text-soft);
-    font-size: 0.76rem;
-    font-weight: 660;
+    font-size: var(--text-sm);
+    font-weight: 600;
     text-decoration: none;
-    transition: border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+    transition:
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      transform var(--transition-fast);
   }
 
-  .page-heading__aside a:hover {
+  .posts-aside__nav a:hover {
     border-color: var(--color-accent);
     color: var(--color-accent-strong);
     transform: translateY(-1px);
@@ -151,32 +119,35 @@ const copy = editorial.pageCopy.posts;
     max-width: 42rem;
     margin-inline: auto;
     padding: clamp(2rem, 7vw, 4.5rem);
+    border-block: 1px solid var(--color-border);
     text-align: center;
   }
 
-  .empty-state > p:first-child {
-    color: var(--color-accent-pink, #e76f98);
-    font-size: 1.6rem;
-  }
-
   .empty-state h2 {
-    margin: 0.5rem 0;
-    font-family: var(--font-display, ui-serif, serif);
+    margin: 0 0 0.5rem;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
   }
 
-  .empty-state p:last-child {
-    color: var(--color-text-muted, color-mix(in srgb, currentColor 68%, transparent));
+  .empty-state p {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-base);
   }
 
-  @media (max-width: 680px) {
-    .page-heading {
-      grid-template-columns: 1fr;
-      align-items: start;
-      gap: 1.5rem;
+  @media (max-width: 899px) {
+    .posts-aside {
+      justify-items: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .posts-aside__nav a {
+      transition: none;
     }
 
-    .page-heading__aside {
-      justify-items: start;
+    .posts-aside__nav a:hover {
+      transform: none;
     }
   }
 </style>

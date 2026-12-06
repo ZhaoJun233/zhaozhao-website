@@ -1,5 +1,6 @@
 ---
 import type { HomepageContent } from "../../data/content";
+import SectionHeader from "../layout/SectionHeader.astro";
 
 export type HomeTopic = {
   label: string;
@@ -16,19 +17,17 @@ const { topics, copy } = Astro.props;
 ---
 
 <section class="topic-band" aria-labelledby="topic-band-title">
-  <span class="vertical-accent" aria-hidden="true">感じる</span>
-  <div class="topic-inner">
-    <header class="topic-heading" data-reveal>
-      <div>
-        <p>{copy.eyebrow}</p>
-        <h2 id="topic-band-title">{copy.title}</h2>
-      </div>
-      <a class="topic-all" href="/categories/">全部分类 <span aria-hidden="true">→</span></a>
-    </header>
-    <nav class="topic-list" aria-label={copy.navigationLabel} data-reveal-stagger="110">
-      {topics.map((topic, index) => (
-        <a href={topic.href} class="topic-link" data-reveal>
-          <span class="topic-index">{String(index + 1).padStart(2, "0")}</span>
+  <div class="site-container">
+    <SectionHeader
+      title={copy.title}
+      titleId="topic-band-title"
+      actionHref="/categories/"
+      actionLabel="全部分类"
+      class="topic-band__header"
+    />
+    <nav class="topic-list" aria-label={copy.navigationLabel}>
+      {topics.map((topic) => (
+        <a href={topic.href} class="topic-link">
           <strong>{topic.label}</strong>
           <span class="topic-count">{topic.count} 篇</span>
           <span class="topic-arrow" aria-hidden="true">↗</span>
@@ -40,160 +39,78 @@ const { topics, copy } = Astro.props;
 
 <style>
   .topic-band {
-    position: relative;
-    padding: clamp(3.4rem, 6.5vw, 5.2rem) var(--page-gutter, 1.25rem);
-    overflow: hidden;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 340px;
-    background:
-      radial-gradient(circle at 88% -10%, rgb(245 166 189 / 0.16), transparent 24rem),
-      radial-gradient(circle at 6% 118%, rgb(126 209 213 / 0.18), transparent 26rem),
-      linear-gradient(122deg, #0b7380 0%, #1c5560 55%, #16444e 100%);
-    color: #f6fbfb;
+    --band-ink: var(--color-text-inverse);
+    --band-cell: color-mix(in srgb, var(--color-accent-strong) 88%, var(--color-text));
+    padding-block: clamp(3.4rem, 6.5vw, 5.2rem);
+    background: linear-gradient(
+      125deg,
+      var(--color-accent-strong) 0%,
+      color-mix(in srgb, var(--color-accent-strong) 76%, var(--color-text)) 100%
+    );
+    color: var(--band-ink);
   }
 
   :global(html[data-theme="dark"]) .topic-band {
-    background:
-      radial-gradient(circle at 88% -10%, rgb(241 156 181 / 0.12), transparent 24rem),
-      radial-gradient(circle at 6% 118%, rgb(111 208 216 / 0.14), transparent 26rem),
-      linear-gradient(122deg, #0e3840 0%, #112d35 55%, #0e2228 100%);
+    --band-ink: var(--color-text);
+    --band-cell: color-mix(in srgb, var(--color-accent-soft) 88%, var(--color-bg));
+    background: linear-gradient(125deg, var(--color-accent-soft) 0%, var(--color-bg-soft) 100%);
     border-block: 1px solid var(--color-border);
   }
 
-  .vertical-accent {
-    position: absolute;
-    top: clamp(2.4rem, 5vw, 3.6rem);
-    right: max(1.4rem, calc((100vw - var(--content-width, 1180px)) / 2 - 4.2rem));
-    color: transparent;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(249 181 202 / 0.18));
-    -webkit-background-clip: text;
-    background-clip: text;
-    font-family: var(--font-display, "Noto Serif SC", serif);
-    font-size: clamp(1.55rem, 2.1vw, 2.05rem);
-    font-weight: 600;
-    letter-spacing: 0.4em;
-    line-height: 1;
-    pointer-events: none;
-    user-select: none;
-    writing-mode: vertical-rl;
+  :global(.topic-band__header) {
+    border-block-end-color: color-mix(in srgb, var(--band-ink) 20%, transparent);
   }
 
-  @media (max-width: 1279px) {
-    .vertical-accent {
-      display: none;
-    }
+  :global(.topic-band__header h2) {
+    color: var(--band-ink);
   }
 
-  .topic-inner {
-    width: min(100%, var(--content-width, 1180px));
-    margin: 0 auto;
+  :global(.topic-band__header .section-header__link) {
+    border-color: color-mix(in srgb, var(--band-ink) 28%, transparent);
+    background: color-mix(in srgb, var(--band-ink) 10%, transparent);
+    color: var(--band-ink);
   }
 
-  .topic-heading {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 2rem;
-    margin-bottom: clamp(1.9rem, 3.8vw, 2.8rem);
-  }
-
-  .topic-heading p {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    margin: 0 0 0.55rem;
-    color: rgb(228 248 248 / 0.76);
-    font-size: 0.68rem;
-    font-weight: 720;
-    letter-spacing: 0.17em;
-    text-transform: uppercase;
-  }
-
-  .topic-heading p::before {
-    width: 1.75rem;
-    height: 1px;
-    background: rgb(245 166 189 / 0.85);
-    content: "";
-  }
-
-  .topic-heading h2 {
-    margin: 0;
-    color: #f7fbfa;
-    font-family: var(--font-display, "Noto Serif SC", serif);
-    font-size: clamp(1.75rem, 3vw, 2.6rem);
-    font-weight: 620;
-    letter-spacing: -0.03em;
-  }
-
-  .topic-all {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.48rem 0.9rem;
-    border: 1px solid rgb(255 255 255 / 0.24);
-    border-radius: var(--radius-pill);
-    background: rgb(255 255 255 / 0.08);
-    color: #f4fbfb;
-    font-size: 0.78rem;
-    font-weight: 640;
-    text-decoration: none;
-    transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
-  }
-
-  .topic-all:hover {
-    border-color: rgb(255 255 255 / 0.48);
-    background: rgb(255 255 255 / 0.16);
-    transform: translateY(-1px);
+  :global(.topic-band__header .section-header__link:hover) {
+    border-color: color-mix(in srgb, var(--band-ink) 55%, transparent);
+    background: color-mix(in srgb, var(--band-ink) 18%, transparent);
+    color: var(--band-ink);
   }
 
   .topic-list {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1px;
     overflow: hidden;
-    border: 1px solid rgb(255 255 255 / 0.2);
+    border: 1px solid color-mix(in srgb, var(--band-ink) 22%, transparent);
     border-radius: var(--radius-lg);
-    background: rgb(255 255 255 / 0.06);
+    background: color-mix(in srgb, var(--band-ink) 18%, transparent);
   }
 
   .topic-link {
     position: relative;
     display: grid;
     min-width: 0;
-    min-height: 8.4rem;
-    flex: 1 1 max(12rem, 25%);
+    min-height: 7.75rem;
     align-content: center;
-    padding: 1.45rem clamp(1.1rem, 2.2vw, 1.85rem);
-    border-right: 1px solid rgb(255 255 255 / 0.16);
-    border-bottom: 1px solid rgb(255 255 255 / 0.16);
+    padding: 1.45rem clamp(1.15rem, 2.2vw, 1.85rem);
+    background: var(--band-cell);
     color: inherit;
     text-decoration: none;
-    transition: background-color var(--transition-base);
-  }
-
-  .topic-link:last-child {
-    border-right: 0;
+    transition: background-color var(--transition-fast);
   }
 
   .topic-link:hover {
-    background: linear-gradient(135deg, rgb(255 255 255 / 0.12), rgb(245 166 189 / 0.08));
-  }
-
-  .topic-index {
-    margin-bottom: 0.5rem;
-    color: #f9b5ca;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
+    background: color-mix(in srgb, var(--band-ink) 12%, transparent);
   }
 
   .topic-link strong {
     display: inline-block;
-    font-family: var(--font-display, "Noto Serif SC", serif);
-    font-size: clamp(1.2rem, 2vw, 1.5rem);
-    font-weight: 620;
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    padding-inline-end: 1.5rem;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    transition: transform var(--transition-base);
   }
 
   .topic-link:hover strong {
@@ -201,55 +118,46 @@ const { topics, copy } = Astro.props;
   }
 
   .topic-count {
-    margin-top: 0.35rem;
-    color: rgb(232 248 248 / 0.72);
-    font-size: 0.76rem;
+    margin-top: 0.45rem;
+    color: color-mix(in srgb, var(--band-ink) 88%, transparent);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
   }
 
   .topic-arrow {
     position: absolute;
     top: 1.25rem;
     right: 1.35rem;
-    color: rgb(255 255 255 / 0.62);
+    color: color-mix(in srgb, var(--band-ink) 74%, transparent);
+    font-size: var(--text-base);
     transition: color var(--transition-fast), transform var(--transition-fast);
   }
 
   .topic-link:hover .topic-arrow {
-    color: #fff;
+    color: var(--band-ink);
     transform: translate(2px, -2px);
   }
 
-  @media (max-width: 600px) {
-    .topic-heading {
-      align-items: start;
-      flex-direction: column;
-      gap: 1rem;
+  @media (max-width: 639px) {
+    .topic-list {
+      grid-template-columns: 1fr;
     }
 
     .topic-link {
-      border-right: 0;
-    }
-  }
-
-  @media (max-width: 360px) {
-    .topic-link {
-      flex-basis: 100%;
-      min-height: 7.4rem;
-      padding-inline: 1rem;
+      min-height: 6.5rem;
+      padding: 1.2rem 1.15rem;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .topic-link,
-    .topic-all,
     .topic-arrow,
     .topic-link strong {
       transition: none;
     }
 
     .topic-link:hover .topic-arrow,
-    .topic-link:hover strong,
-    .topic-all:hover {
+    .topic-link:hover strong {
       transform: none;
     }
   }

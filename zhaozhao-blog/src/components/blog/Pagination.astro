@@ -94,7 +94,7 @@ const tokens = getPageTokens();
     gap: 1rem;
     margin-top: clamp(2.4rem, 6vw, 4.5rem);
     padding-top: 1.5rem;
-    border-top: 1px solid var(--color-border, color-mix(in srgb, currentColor 16%, transparent));
+    border-top: 1px solid var(--color-border);
   }
 
   .pagination a {
@@ -108,11 +108,13 @@ const tokens = getPageTokens();
     gap: 0.55rem;
     width: fit-content;
     min-height: 2.75rem;
-    padding: 0.6rem 0.85rem;
-    border-radius: var(--radius-card, 8px);
-    font-size: 0.84rem;
-    font-weight: 720;
-    transition: color 180ms ease, background-color 180ms ease;
+    padding: 0.6rem 0.9rem;
+    border-radius: var(--radius-control);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    transition:
+      color var(--transition-fast),
+      background-color var(--transition-fast);
   }
 
   .pagination__direction:last-child {
@@ -120,19 +122,20 @@ const tokens = getPageTokens();
   }
 
   .pagination__direction:hover:not(.pagination__direction--disabled) {
-    color: var(--color-accent-cyan-strong, var(--color-accent-cyan, #087f8c));
-    background: color-mix(in srgb, var(--color-surface, Canvas) 88%, #1ca7b5 12%);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-strong);
   }
 
   .pagination__direction--disabled {
-    color: var(--color-text-muted, color-mix(in srgb, currentColor 42%, transparent));
+    color: var(--color-text-muted);
     cursor: default;
   }
 
   .pagination__pages {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.34rem;
+    gap: 0.35rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -141,32 +144,35 @@ const tokens = getPageTokens();
   .pagination__pages a,
   .pagination__ellipsis {
     display: grid;
-    width: 2.45rem;
-    height: 2.45rem;
+    width: 2.75rem;
+    height: 2.75rem;
     place-items: center;
     border-radius: 50%;
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
     font-weight: 700;
+    transition:
+      color var(--transition-fast),
+      background-color var(--transition-fast);
   }
 
   .pagination__pages a:hover {
-    color: var(--color-accent-cyan-strong, var(--color-accent-cyan, #087f8c));
-    background: color-mix(in srgb, var(--color-surface, Canvas) 88%, #1ca7b5 12%);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-strong);
   }
 
   .pagination__pages a[aria-current="page"] {
-    color: #fff;
-    background: var(--color-accent-cyan-strong, var(--color-accent-cyan, #087f8c));
-    box-shadow: 0 6px 20px rgb(0 137 151 / 20%);
+    background: var(--color-accent-strong);
+    color: var(--color-text-inverse);
+    box-shadow: var(--shadow-card);
   }
 
   .pagination a:focus-visible {
-    outline: var(--focus-ring, 3px solid #00a6b8);
-    outline-offset: 3px;
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
   }
 
-  @media (max-width: 580px) {
+  @media (max-width: 639px) {
     .pagination {
       grid-template-columns: 1fr 1fr;
     }
@@ -183,7 +189,8 @@ const tokens = getPageTokens();
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .pagination__direction {
+    .pagination__direction,
+    .pagination__pages a {
       transition: none;
     }
   }

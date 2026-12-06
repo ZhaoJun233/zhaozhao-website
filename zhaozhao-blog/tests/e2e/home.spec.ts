@@ -8,8 +8,13 @@ test("desktop hero keeps the complete source image visible", async ({ page }) =>
 
   await expect(page.locator(".site-brand")).toHaveText(profile.name);
   await expect(image).toBeVisible();
-  await expect(image).toHaveCSS("object-fit", "contain");
+  await expect(image).toHaveCSS("object-fit", "cover");
+  await expect(image).toHaveCSS("object-position", "50% 0%");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(profile.name);
+  await expect(page.getByTestId("home-email")).toHaveCount(0);
+  await expect(page.locator(`footer a[href="mailto:${profile.email}"]`)).toHaveText(
+    profile.email,
+  );
 });
 
 test("mobile moves copy below the artwork", async ({ page }) => {
@@ -31,15 +36,12 @@ test("home composition exposes its discovery landmarks", async ({ page }) => {
 
   await expect(page.locator("#weather-music")).toBeVisible();
   await expect(page.locator(".home-hero #weather-music")).toHaveCount(1);
-  await expect(page.locator(".site-status + #weather-music")).toHaveCount(0);
+  await expect(page.locator(".site-status")).toHaveCount(0);
   await expect(page.getByTestId("featured-posts")).toBeVisible();
   await expect(page.getByTestId("home-introduction")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(page.locator(".topic-list .topic-link")).toHaveCount(
     taxonomy.categories.length,
-  );
-  await expect(page.locator(".status-note")).toHaveText(
-    taxonomy.categories.map(({ name }) => name).join(" · "),
   );
 });
 

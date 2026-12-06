@@ -9,7 +9,7 @@ export interface Props {
   index?: number;
 }
 
-const { post, prominence = "standard", index } = Astro.props;
+const { post, prominence = "standard" } = Astro.props;
 const postHref = encodeURI(`/posts/${post.id}/`);
 const hasCover = post.data.coverUrl !== undefined;
 ---
@@ -23,7 +23,6 @@ const hasCover = post.data.coverUrl !== undefined;
       "surface-card": prominence !== "compact",
     },
   ]}
-  data-reveal
 >
   {hasCover && (
     <div class="post-card__media">
@@ -36,9 +35,6 @@ const hasCover = post.data.coverUrl !== undefined;
     </div>
   )}
   <div class="post-card__content">
-    {prominence === "compact" && typeof index === "number" && (
-      <span class="post-card__index" aria-hidden="true">{String(index).padStart(2, "0")}</span>
-    )}
     <PostMeta post={post} />
     <h2 class="post-card__title">
       <a href={postHref}>{post.data.title}</a>
@@ -66,108 +62,53 @@ const hasCover = post.data.coverUrl !== undefined;
   }
 
   .post-card--featured {
-    grid-template-columns: minmax(0, 1.18fr) minmax(18rem, 0.82fr);
-    min-height: clamp(21rem, 36vw, 30rem);
+    grid-template-columns: minmax(0, 1.16fr) minmax(18rem, 0.84fr);
+    min-height: clamp(20rem, 34vw, 28rem);
   }
 
   .post-card--featured.post-card--without-cover {
     grid-template-columns: minmax(0, 1fr);
-    min-height: clamp(18rem, 30vw, 24rem);
+    min-height: clamp(16rem, 26vw, 22rem);
   }
 
   .post-card--standard {
-    grid-template-columns: minmax(12rem, 0.74fr) minmax(0, 1.26fr);
-    min-height: 15rem;
+    grid-template-columns: minmax(12rem, 0.78fr) minmax(0, 1.22fr);
+    min-height: 14.5rem;
   }
 
   .post-card--standard.post-card--without-cover {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .post-card--without-cover.post-card--featured::before,
-  .post-card--without-cover.post-card--standard::before {
-    position: absolute;
-    z-index: 2;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(
-      90deg,
-      var(--color-accent),
-      var(--color-pink)
-    );
-    opacity: 0.72;
-    content: "";
-    transition: opacity var(--transition-base);
-  }
-
-  .post-card--without-cover:has(.post-card__title a:hover)::before {
-    opacity: 1;
-  }
-
   .post-card--featured:has(.post-card__title a:hover),
   .post-card--standard:has(.post-card__title a:hover) {
-    border-color: color-mix(
-      in srgb,
-      var(--color-accent) 44%,
-      var(--color-border)
-    );
+    border-color: var(--color-border-accent);
     box-shadow: var(--shadow-card-hover);
-    transform: translateY(-4px);
+    transform: translateY(-2px);
   }
 
   .post-card__media {
     position: relative;
-    display: grid;
     width: 100%;
+    height: 100%;
     min-width: 0;
     min-height: 0;
-    overflow: hidden;
-    place-items: center;
-    background:
-      linear-gradient(135deg, color-mix(in srgb, var(--color-accent-soft) 55%, transparent), color-mix(in srgb, var(--color-pink-soft) 45%, transparent)),
-      var(--color-surface-muted);
-  }
-
-  .post-card__media::after {
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    background: linear-gradient(
-      105deg,
-      transparent 42%,
-      rgb(255 255 255 / 0.22) 50%,
-      transparent 58%
-    );
-    content: "";
-    opacity: 0;
-    pointer-events: none;
-    transform: translateX(-68%);
-    transition:
-      opacity 240ms ease,
-      transform 920ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .post-card:has(.post-card__title a:hover) .post-card__media::after {
-    opacity: 1;
-    transform: translateX(68%);
-  }
-
-  .post-card--featured .post-card__media,
-  .post-card--standard .post-card__media {
     aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--color-bg-soft);
   }
 
   .post-card__media :global(img) {
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    object-fit: cover;
+    object-position: center;
+    transition: transform var(--transition-base);
   }
 
   .post-card:has(.post-card__title a:hover) .post-card__media :global(img) {
-    transform: scale(1.035);
+    transform: scale(1.025);
   }
 
   .post-card__content {
@@ -176,11 +117,11 @@ const hasCover = post.data.coverUrl !== undefined;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    padding: clamp(1.35rem, 3vw, 2.6rem);
+    padding: clamp(1.35rem, 2.8vw, 2.35rem);
   }
 
   .post-card--featured .post-card__content {
-    padding-inline: clamp(1.6rem, 4vw, 3.6rem);
+    padding-inline: clamp(1.5rem, 3.6vw, 3.1rem);
   }
 
   .post-card--featured.post-card--without-cover .post-card__content {
@@ -189,47 +130,49 @@ const hasCover = post.data.coverUrl !== undefined;
   }
 
   .post-card__title {
-    max-width: 22ch;
-    margin: 0.82rem 0 0;
-    color: var(--color-text, inherit);
-    font-family: var(--font-display, ui-serif, "Noto Serif SC", serif);
-    font-size: clamp(1.28rem, 2.3vw, 2rem);
-    font-weight: 750;
-    line-height: 1.28;
+    max-width: 24ch;
+    margin: 0.75rem 0 0;
+    color: var(--color-text);
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    line-height: 1.3;
     text-wrap: balance;
   }
 
   .post-card--featured .post-card__title {
-    font-size: clamp(1.7rem, 3.2vw, 2.85rem);
+    font-size: clamp(1.5rem, 2.6vw, 2.25rem);
   }
 
   .post-card__title a {
     color: inherit;
     text-decoration-color: transparent;
     text-decoration-thickness: 0.08em;
-    text-underline-offset: 0.16em;
-    transition: color 180ms ease, text-decoration-color 180ms ease;
+    text-underline-offset: 0.18em;
+    transition:
+      color var(--transition-fast),
+      text-decoration-color var(--transition-fast);
   }
 
   .post-card__title a:hover {
-    color: var(--color-accent-cyan-strong, var(--color-accent-cyan, #087f8c));
-    text-decoration-color: var(--color-accent-pink, #e76f98);
+    color: var(--color-accent-strong);
+    text-decoration-color: var(--color-accent);
   }
 
   .post-card__title a:focus-visible {
-    border-radius: 2px;
-    outline: var(--focus-ring, 3px solid #00a6b8);
-    outline-offset: 5px;
+    border-radius: var(--radius-sm);
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
   }
 
   .post-card__description {
     display: -webkit-box;
     max-width: 54ch;
-    margin: 0.8rem 0 1.15rem;
+    margin: 0.75rem 0 1.1rem;
     overflow: hidden;
-    color: var(--color-text-muted, color-mix(in srgb, currentColor 70%, transparent));
-    font-size: 0.94rem;
-    line-height: 1.78;
+    color: var(--color-text-muted);
+    font-size: var(--text-base);
+    line-height: 1.76;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
   }
@@ -237,15 +180,15 @@ const hasCover = post.data.coverUrl !== undefined;
   .post-card--compact {
     display: grid;
     grid-template-columns: minmax(11.5rem, 15rem) minmax(0, 1fr);
-    gap: clamp(1.1rem, 2.6vw, 2.1rem);
-    padding: clamp(1.25rem, 2.6vw, 1.8rem) clamp(0.85rem, 2vw, 1.35rem);
-    margin-inline: calc(-1 * clamp(0.85rem, 2vw, 1.35rem));
+    gap: clamp(1.1rem, 2.5vw, 2rem);
+    padding: clamp(1.25rem, 2.5vw, 1.65rem) clamp(0.75rem, 1.8vw, 1.25rem);
+    margin-inline: 0;
     border-radius: var(--radius-card);
     border-bottom: 1px solid var(--color-border);
     transition:
-      background-color var(--transition-base),
-      border-color var(--transition-base),
-      box-shadow var(--transition-base);
+      background-color var(--transition-fast),
+      border-color var(--transition-fast),
+      box-shadow var(--transition-fast);
   }
 
   .post-card--compact:has(.post-card__title a:hover) {
@@ -258,75 +201,27 @@ const hasCover = post.data.coverUrl !== undefined;
   }
 
   .post-card--compact .post-card__media {
+    height: auto;
     aspect-ratio: 16 / 10;
     align-self: start;
-    overflow: hidden;
-    border-radius: var(--radius-card, 8px);
-  }
-
-  .post-card--compact .post-card__media :global(img) {
-    object-fit: cover;
+    border-radius: var(--radius-control);
   }
 
   .post-card--compact .post-card__content {
     justify-content: flex-start;
-    padding: 0.15rem 0;
-    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .post-card--compact:has(.post-card__title a:hover) .post-card__content {
-    transform: translateX(0.35rem);
-  }
-
-  .post-card__index {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.3rem;
-    color: var(--color-pink-strong, #9f3152);
-    font-family: var(--font-display, ui-serif, "Noto Serif SC", serif);
-    font-size: 0.72rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.14em;
-  }
-
-  .post-card__index::after {
-    width: 1.7rem;
-    height: 1px;
-    background: currentColor;
-    content: "";
-    opacity: 0.45;
+    padding: 0.1rem 0;
   }
 
   .post-card--compact .post-card__title {
-    max-width: 30ch;
-    margin-top: 0.48rem;
-    font-size: clamp(1.08rem, 2vw, 1.42rem);
-  }
-
-  .post-card--compact .post-card__title a {
-    background-image: linear-gradient(
-      var(--color-accent-pink, #e76f98),
-      var(--color-accent-pink, #e76f98)
-    );
-    background-position: 0 97%;
-    background-repeat: no-repeat;
-    background-size: 0% 1px;
-    text-decoration: none;
-    transition:
-      color 180ms ease,
-      background-size 360ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .post-card--compact .post-card__title a:hover {
-    background-size: 100% 1px;
-    text-decoration: none;
+    max-width: 32ch;
+    margin-top: 0.45rem;
+    font-size: clamp(1.15rem, 1.8vw, 1.4rem);
   }
 
   .post-card--compact .post-card__description {
-    margin: 0.55rem 0 0.75rem;
-    font-size: 0.86rem;
-    line-height: 1.68;
+    margin: 0.55rem 0 0.85rem;
+    font-size: var(--text-sm);
+    line-height: 1.72;
     -webkit-line-clamp: 2;
   }
 
@@ -334,31 +229,33 @@ const hasCover = post.data.coverUrl !== undefined;
     grid-template-columns: minmax(0, 1fr);
   }
 
-  @media (max-width: 760px) {
-    .post-card--featured,
-    .post-card--standard,
-    .post-card--compact {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
+  @media (max-width: 899px) {
     .post-card--featured,
     .post-card--standard {
+      grid-template-columns: minmax(0, 1fr);
       min-height: 0;
     }
 
     .post-card--featured .post-card__media,
-    .post-card--standard .post-card__media,
-    .post-card--compact .post-card__media {
-      aspect-ratio: 16 / 9;
-    }
-
-    .post-card--compact .post-card__media {
-      width: min(100%, 24rem);
+    .post-card--standard .post-card__media {
+      height: auto;
+      aspect-ratio: 16 / 10;
     }
 
     .post-card__content,
     .post-card--featured .post-card__content {
       padding: 1.35rem;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .post-card--compact {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline: 0.5rem;
+    }
+
+    .post-card--compact .post-card__media {
+      width: 100%;
     }
 
     .post-card--compact .post-card__content {
@@ -368,23 +265,15 @@ const hasCover = post.data.coverUrl !== undefined;
 
   @media (prefers-reduced-motion: reduce) {
     .post-card,
-    .post-card::before,
-    .post-card__media::after,
     .post-card__media :global(img),
-    .post-card__content,
     .post-card__title a {
       transition: none;
     }
 
     .post-card--featured:has(.post-card__title a:hover),
     .post-card--standard:has(.post-card__title a:hover),
-    .post-card:has(.post-card__title a:hover) .post-card__media :global(img),
-    .post-card--compact:has(.post-card__title a:hover) .post-card__content {
+    .post-card:has(.post-card__title a:hover) .post-card__media :global(img) {
       transform: none;
-    }
-
-    .post-card:has(.post-card__title a:hover) .post-card__media::after {
-      opacity: 0;
     }
   }
 </style>

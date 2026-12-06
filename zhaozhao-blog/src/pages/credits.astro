@@ -1,8 +1,10 @@
 ---
 import { ExternalLink } from "lucide-astro";
+import PageHeader from "../components/layout/PageHeader.astro";
+import SectionHeader from "../components/layout/SectionHeader.astro";
 import type { ArtworkPlacement } from "../data/artwork";
-import { loadRuntimeEditorial } from "../lib/runtime-content";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { loadRuntimeEditorial } from "../lib/runtime-content";
 
 const editorial = await loadRuntimeEditorial();
 const creditsContent = editorial.credits;
@@ -24,29 +26,23 @@ const { hero, artwork: artworkCopy, libraries } = creditsContent;
   page="credits"
   class="credits-page"
 >
-  <section class="credits-hero" aria-labelledby="credits-title">
-    <div class="site-container credits-hero__inner" data-reveal>
-      <div>
-        <p class="eyebrow">{hero.eyebrow}</p>
-        <h1 id="credits-title">{hero.heading}</h1>
-      </div>
-      <p>
-        {hero.introduction}
-      </p>
-    </div>
-  </section>
-
-  <section class="credits-artwork" aria-labelledby="artwork-title">
+  <section class="credits-artwork section-band" aria-labelledby="credits-title">
     <div class="site-container">
-      <header class="credits-heading">
-        <p class="eyebrow">{artworkCopy.eyebrow}</p>
-        <h2 id="artwork-title">{artworkCopy.heading}</h2>
-        <p>{artworkCopy.introduction}</p>
-      </header>
+      <PageHeader
+        title={hero.heading}
+        titleId="credits-title"
+        description={hero.introduction}
+      />
 
-      <div class="artwork-list" data-reveal-stagger="110">
-        {artworkRecords.map((record, index) => (
-          <article class="artwork-record" data-reveal>
+      <SectionHeader
+        title={artworkCopy.heading}
+        titleId="artwork-title"
+        description={artworkCopy.introduction}
+      />
+
+      <div class="artwork-list">
+        {artworkRecords.map((record) => (
+          <article class="artwork-record">
             <figure>
               <img
                 src={record.imageUrl}
@@ -55,9 +51,6 @@ const { hero, artwork: artworkCopy, libraries } = creditsContent;
               />
             </figure>
             <div class="artwork-record__content">
-              <span class="artwork-record__number" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
-              </span>
               <h3>{record.title}</h3>
               <dl>
                 <div><dt>替代文字</dt><dd>{record.alt}</dd></div>
@@ -85,17 +78,20 @@ const { hero, artwork: artworkCopy, libraries } = creditsContent;
     </div>
   </section>
 
-  <section class="credits-libraries" aria-labelledby="libraries-title">
-    <div class="site-container credits-libraries__inner">
-      <header class="credits-heading">
-        <p class="eyebrow">{libraries.eyebrow}</p>
-        <h2 id="libraries-title">{libraries.heading}</h2>
-      </header>
+  <section class="credits-libraries section-band section-band--soft" aria-labelledby="libraries-title">
+    <div class="site-container">
+      <SectionHeader
+        title={libraries.heading}
+        titleId="libraries-title"
+      />
 
-      <ul class="library-list" data-reveal-stagger="70">
+      <ul class="library-list">
         {libraries.items.map((library) => (
-          <li data-reveal>
-            <div><strong>{library.name}</strong><span>{library.license}</span></div>
+          <li>
+            <div class="library-list__name">
+              <strong>{library.name}</strong>
+              <span>{library.license}</span>
+            </div>
             <p>{library.role}</p>
             <a href={library.url} target="_blank" rel="noreferrer noopener">
               {libraries.linkLabel} <ExternalLink size={14} stroke-width={1.8} aria-hidden="true" />
@@ -105,7 +101,6 @@ const { hero, artwork: artworkCopy, libraries } = creditsContent;
       </ul>
     </div>
   </section>
-
 </BaseLayout>
 
 <style>
@@ -113,75 +108,16 @@ const { hero, artwork: artworkCopy, libraries } = creditsContent;
     overflow: clip;
   }
 
-  .credits-hero {
-    position: relative;
-    padding-block: clamp(3.5rem, 7vw, 5.75rem) clamp(3rem, 6vw, 4.75rem);
-    border-block-end: 1px solid var(--color-border);
-    background:
-      radial-gradient(circle at 88% 22%, color-mix(in srgb, var(--color-pink-soft) 72%, transparent), transparent 24rem),
-      linear-gradient(120deg, color-mix(in srgb, var(--color-accent-soft) 52%, transparent), transparent 48%);
-  }
-
-  .credits-hero__inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(17rem, 0.65fr);
-    align-items: end;
-    gap: clamp(2rem, 6vw, 6rem);
-  }
-
-  .credits-hero h1 {
-    max-inline-size: none;
-    margin: 0;
-    font-size: clamp(2.15rem, 4.8vw, 3.75rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.18;
-    text-wrap: pretty;
-  }
-
-  .credits-hero__inner > p {
-    margin: 0 0 0.3rem;
-    color: var(--color-text-muted);
-    font-size: 0.88rem;
-    line-height: 1.9;
-  }
-
-  .credits-artwork,
-  .credits-libraries {
-    padding-block: clamp(4.5rem, 10vw, 8rem);
-  }
-
-  .credits-heading {
-    max-inline-size: 48rem;
-    margin-block-end: clamp(2.5rem, 6vw, 4rem);
-  }
-
-  .credits-heading h2 {
-    margin: 0;
-    font-size: clamp(2rem, 5vw, 3.7rem);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1.12;
-  }
-
-  .credits-heading > p:last-child {
-    max-inline-size: 56ch;
-    margin: 0.9rem 0 0;
-    color: var(--color-text-muted);
-    font-size: 0.84rem;
-    line-height: 1.8;
-  }
-
   .artwork-list {
     display: grid;
-    gap: clamp(2rem, 6vw, 4.5rem);
+    gap: clamp(2.5rem, 6vw, 4.5rem);
   }
 
   .artwork-record {
     display: grid;
-    grid-template-columns: minmax(0, 1.18fr) minmax(17rem, 0.82fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(17rem, 0.85fr);
     align-items: center;
-    gap: clamp(1.6rem, 6vw, 5rem);
+    gap: clamp(1.6rem, 5.5vw, 4.5rem);
   }
 
   .artwork-record:nth-child(even) figure {
@@ -208,21 +144,16 @@ const { hero, artwork: artworkCopy, libraries } = creditsContent;
     object-position: 43% center;
   }
 
-  .artwork-record__number {
-    color: var(--color-pink);
-    font-family: var(--font-serif);
-    font-size: 0.78rem;
-    font-style: italic;
-  }
-
   .artwork-record h3 {
-    margin: 0.8rem 0 0;
-    font-size: clamp(1.45rem, 3vw, 2.2rem);
-    letter-spacing: -0.035em;
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.35rem, 2.6vw, 1.9rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 
   .artwork-record dl {
-    margin: 1.4rem 0 1.25rem;
+    margin: 1.25rem 0;
     border-block-start: 1px solid var(--color-border);
   }
 
@@ -230,51 +161,40 @@ const { hero, artwork: artworkCopy, libraries } = creditsContent;
     display: grid;
     grid-template-columns: 5.5rem minmax(0, 1fr);
     gap: 1rem;
-    padding-block: 0.7rem;
+    padding-block: 0.75rem;
     border-block-end: 1px solid var(--color-border);
   }
 
   .artwork-record dt {
     color: var(--color-text-muted);
-    font-size: 0.66rem;
+    font-size: var(--text-min);
   }
 
   .artwork-record dd {
     margin: 0;
     color: var(--color-text-soft);
-    font-size: 0.75rem;
+    font-size: var(--text-sm);
     line-height: 1.7;
   }
 
   .artwork-record code {
     font-family: var(--font-mono);
-    font-size: 0.82em;
+    font-size: var(--text-min);
   }
 
   .artwork-record__content > a {
     display: inline-flex;
+    min-block-size: 2.5rem;
     align-items: center;
     gap: 0.45rem;
     color: var(--color-accent-strong);
-    font-size: 0.72rem;
-    font-weight: 720;
+    font-size: var(--text-sm);
+    font-weight: 600;
     text-decoration: none;
   }
 
   .artwork-record__content > a:hover {
     text-decoration: underline;
-  }
-
-  .credits-libraries {
-    border-block: 1px solid var(--color-border);
-    background: color-mix(in srgb, var(--color-bg-soft) 80%, transparent);
-  }
-
-  .credits-libraries__inner {
-    display: grid;
-    grid-template-columns: minmax(17rem, 0.55fr) minmax(0, 1fr);
-    align-items: start;
-    gap: clamp(2rem, 8vw, 8rem);
   }
 
   .library-list {
@@ -286,57 +206,56 @@ const { hero, artwork: artworkCopy, libraries } = creditsContent;
 
   .library-list li {
     display: grid;
-    grid-template-columns: minmax(8rem, 0.6fr) minmax(12rem, 1fr) auto;
+    grid-template-columns: minmax(11rem, 0.75fr) minmax(14rem, 1.25fr) auto;
     align-items: center;
-    gap: 1rem;
+    gap: 1rem 2rem;
     padding-block: 1rem;
     border-block-end: 1px solid var(--color-border);
   }
 
-  .library-list li > div {
+  .library-list__name {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: 0.55rem;
   }
 
   .library-list strong {
     font-family: var(--font-serif);
-    font-size: 0.92rem;
+    font-size: var(--text-base);
+    font-weight: 700;
   }
 
   .library-list span {
     color: var(--color-pink);
-    font-size: 0.58rem;
-    font-weight: 760;
+    font-size: var(--text-min);
+    font-weight: 600;
   }
 
   .library-list p {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: 0.73rem;
+    font-size: var(--text-sm);
+    line-height: 1.65;
   }
 
   .library-list a {
     display: inline-flex;
+    min-block-size: 2.5rem;
     align-items: center;
     gap: 0.35rem;
     color: var(--color-accent-strong);
-    font-size: 0.66rem;
-    font-weight: 700;
+    font-size: var(--text-sm);
+    font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
   }
 
-  @media (max-width: 820px) {
-    .credits-hero__inner,
-    .credits-libraries__inner {
-      grid-template-columns: 1fr;
-      align-items: start;
-    }
+  .library-list a:hover {
+    text-decoration: underline;
+  }
 
-    .credits-hero__inner > p {
-      max-inline-size: 36rem;
-    }
-
+  @media (max-width: 899px) {
     .artwork-record,
     .artwork-record:nth-child(even) {
       grid-template-columns: 1fr;
@@ -347,16 +266,29 @@ const { hero, artwork: artworkCopy, libraries } = creditsContent;
       grid-row: auto;
     }
 
-  }
-
-  @media (max-width: 560px) {
     .library-list li {
-      grid-template-columns: 1fr auto;
+      grid-template-columns: minmax(0, 1fr) auto;
     }
 
     .library-list p {
       grid-column: 1 / -1;
       grid-row: 2;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .artwork-record dl div {
+      grid-template-columns: 1fr;
+      gap: 0.3rem;
+    }
+
+    .library-list li {
+      grid-template-columns: 1fr;
+      gap: 0.45rem;
+    }
+
+    .library-list p {
+      grid-row: auto;
     }
   }
 </style>

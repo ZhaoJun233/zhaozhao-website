@@ -150,7 +150,10 @@ test("selects and searches music from any page", async ({ page }, testInfo) => {
     );
     await expect(page).toHaveURL(/\/posts\/$/);
   } finally {
-    if (trackId) await page.request.delete(`/api/admin/music/${trackId}/`);
+    if (trackId) {
+      const origin = page.url().startsWith("http") ? new URL(page.url()).origin : "http://127.0.0.1:4322";
+      await page.request.delete(`/api/admin/music/${trackId}/`, { headers: { origin } });
+    }
   }
 });
 
@@ -218,10 +221,8 @@ test("home and navbar controls share one persistent audio player", async ({
     await expect(page.locator("#weather-music")).toBeVisible();
     await expect(page.locator("#weather-music")).toHaveAttribute("aria-label", "天气与音乐");
     const drawerToggle = page.locator("[data-weather-music-toggle]");
-    if (usesMobileDrawer(page)) {
-      await expect(drawerToggle).toHaveAttribute("aria-expanded", "false");
-      await drawerToggle.click();
-    }
+    await expect(drawerToggle).toHaveAttribute("aria-expanded", "false");
+    await drawerToggle.click();
     await expect(page.locator("#weather-music iframe")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "访客天气" })).toBeVisible();
     await expect(page.getByRole("region", { name: "233昭的今日选曲" })).toBeVisible();
@@ -354,10 +355,10 @@ test("Hero drawer defaults responsively and exposes an accessible toggle", async
 
   await expect(page.locator(".home-hero #weather-music")).toHaveCount(1);
   await expect(toggle).toHaveAttribute("aria-controls", "hero-weather-music-panel");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(panel).toHaveAttribute("inert", "");
 
   if (usesMobileDrawer(page)) {
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(panel).toHaveAttribute("inert", "");
     const box = await toggle.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(44);
@@ -371,14 +372,15 @@ test("Hero drawer defaults responsively and exposes an accessible toggle", async
     expect(drawerBox).not.toBeNull();
     expect(drawerBox!.y).toBeGreaterThanOrEqual(heroCopyBox!.y + heroCopyBox!.height - 1);
   } else {
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(panel).not.toHaveAttribute("inert", "");
     const scrollHint = page.locator(".hero-scroll");
     const toggleBox = await toggle.boundingBox();
     const scrollBox = await scrollHint.boundingBox();
     expect(toggleBox).not.toBeNull();
     expect(scrollBox).not.toBeNull();
     expect(toggleBox!.x + toggleBox!.width).toBeLessThan(scrollBox!.x);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(panel).not.toHaveAttribute("inert", "");
   }
 
   await expect.poll(async () => ({
@@ -405,12 +407,12 @@ test("stored Hero drawer preference overrides the desktop default", async ({
   const toggle = page.locator("[data-weather-music-toggle]");
   const panel = page.locator("#hero-weather-music-panel");
 
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await page.reload();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(panel).toHaveAttribute("inert", "");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(panel).not.toHaveAttribute("inert", "");
 });
 
 test("mobile IP weather refreshes only while the Hero drawer is open and visible", async ({
@@ -465,6 +467,8 @@ test("manual address refresh requests fresh device coordinates", async ({
   page,
   context,
 }) => {
+  const pageErrors: Error[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error));
   const requests: string[] = [];
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 31.1837, longitude: 121.4365 });
@@ -490,9 +494,7 @@ test("manual address refresh requests fresh device coordinates", async ({
   });
 
   await page.goto("/");
-  if (usesMobileDrawer(page)) {
-    await page.locator("[data-weather-music-toggle]").click();
-  }
+  await page.locator("[data-weather-music-toggle]").click();
   await expect(page.locator("[data-weather-area]")).toHaveText("首次 IP 地址");
 
   const refreshLocation = page.getByRole("button", { name: "重新获取地址" });
@@ -504,6 +506,54 @@ test("manual address refresh requests fresh device coordinates", async ({
   expect(requests[1]).toContain("refresh=1");
   expect(requests[1]).toContain("lat=31.1837");
   expect(requests[1]).toContain("lon=121.4365");
+  expect(pageErrors).toEqual([]);
+});
+
+test("weather snapshot sync between hero drawer and header produces no page errors or recursion", async ({
+  page,
+}) => {
+  const pageErrors: Error[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error));
+  let calls = 0;
+
+  await page.route("**/api/weather**", async (route) => {
+    calls += 1;
+    const isSecond = calls > 1;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        data: {
+          area: isSecond ? "宁波市" : "杭州市",
+          code: isSecond ? 61 : 1,
+          condition: isSecond ? "小雨" : "晴间多云",
+          temperature: isSecond ? 21.2 : 26.4,
+          apparentTemperature: isSecond ? 21.0 : 27.8,
+          humidity: isSecond ? 84 : 62,
+          windDirection: 110,
+          windSpeed: 9.5,
+          observedAt: isSecond ? "2026-07-18T11:00" : "2026-07-18T10:00",
+        },
+      }),
+    });
+  });
+
+  await page.goto("/");
+  await page.locator("[data-weather-music-toggle]").click();
+  await expect(page.locator("[data-weather-area]")).toHaveText("杭州市");
+  await expect(page.locator("[data-weather-temperature]")).toHaveText("26°");
+
+  if ((page.viewportSize()?.width ?? 0) > 1120) {
+    const headerWeather = page.locator("[data-header-weather]");
+    await expect(headerWeather).toBeVisible();
+    await expect(headerWeather).toContainText("杭州市 · 26°");
+    await headerWeather.click();
+    await expect(headerWeather).toContainText("宁波市 · 21°");
+    await expect(page.locator("[data-weather-area]")).toHaveText("宁波市");
+    await expect(page.locator("[data-weather-temperature]")).toHaveText("21°");
+  }
+
+  expect(pageErrors).toEqual([]);
 });
 
 test("weather refresh failure preserves the last successful snapshot", async ({
@@ -541,9 +591,7 @@ test("weather refresh failure preserves the last successful snapshot", async ({
   });
 
   await page.goto("/");
-  if (usesMobileDrawer(page)) {
-    await page.locator("[data-weather-music-toggle]").click();
-  }
+  await page.locator("[data-weather-music-toggle]").click();
   await expect(page.locator("[data-weather-area]")).toHaveText("徐汇区 · 上海市");
   await expect(page.locator("[data-weather-temperature]")).toHaveText("28°");
 

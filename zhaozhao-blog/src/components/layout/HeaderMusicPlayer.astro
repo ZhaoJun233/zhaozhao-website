@@ -42,7 +42,6 @@ const { tracks } = Astro.props;
   >
     <div class="header-music-player__head">
       <div>
-        <p>NOW PLAYING</p>
         <h2 data-header-music-panel-title>选择一首歌</h2>
         <span data-header-music-artist>在任何页面选歌，切页不中断</span>
       </div>
@@ -60,8 +59,7 @@ const { tracks } = Astro.props;
         <div><time data-header-music-current>0:00</time><time data-header-music-duration>0:00</time></div>
       </div>
       <label class="header-music-player__volume">
-        <span class="sr-only">音量</span>
-        <span aria-hidden="true">VOL</span>
+        <span aria-hidden="true">音量</span>
         <input type="range" min="0" max="100" value="100" aria-label="音量" data-header-music-volume />
       </label>
     </div>
@@ -139,7 +137,7 @@ const { tracks } = Astro.props;
   .header-music-player__trigger {
     display: flex;
     min-block-size: 2.3rem;
-    max-inline-size: 11rem;
+    max-inline-size: 9.5rem;
     align-items: center;
     gap: 0.48rem;
     padding: 0.26rem 0.78rem 0.26rem 0.34rem;
@@ -149,7 +147,7 @@ const { tracks } = Astro.props;
     color: var(--color-text);
     box-shadow: 0 2px 10px rgb(18 36 42 / 6%);
     cursor: pointer;
-    font: 680 0.72rem/1 var(--font-sans);
+    font: 600 var(--text-min)/1 var(--font-sans);
     transition:
       border-color var(--transition-fast),
       background-color var(--transition-fast),
@@ -176,7 +174,7 @@ const { tracks } = Astro.props;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--color-pink), var(--color-pink-strong));
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-pink) 18%, transparent);
-    color: #fff;
+    color: var(--color-text-inverse);
   }
 
   .header-music-player[data-playing="true"] .header-music-player__icon {
@@ -195,8 +193,8 @@ const { tracks } = Astro.props;
     z-index: 85;
     inset-block-start: calc(100% + 0.55rem);
     inset-inline-end: 0;
-    inline-size: min(21rem, calc(100vw - 2rem));
-    padding: 0.78rem;
+    inline-size: min(23rem, calc(100vw - 2rem));
+    padding: 0.72rem;
     border: 1px solid var(--glass-border-subtle);
     border-radius: var(--radius-lg);
     background: var(--glass-bg-strong);
@@ -210,26 +208,17 @@ const { tracks } = Astro.props;
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.75rem;
-    margin-block-end: 0.55rem;
+    margin-block-end: 0.45rem;
   }
 
   .header-music-player__head > div {
     min-inline-size: 0;
   }
 
-  .header-music-player__head p {
-    margin: 0 0 0.25rem;
-    color: var(--color-pink-strong);
-    font-family: var(--font-mono);
-    font-size: 0.56rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-  }
-
   .header-music-player__head h2 {
     margin: 0;
     overflow: hidden;
-    font-size: 0.9rem;
+    font-size: var(--text-base);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -239,7 +228,7 @@ const { tracks } = Astro.props;
     margin-block-start: 0.2rem;
     overflow: hidden;
     color: var(--color-text-muted);
-    font-size: 0.65rem;
+    font-size: var(--text-min);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -260,11 +249,11 @@ const { tracks } = Astro.props;
 
   .header-music-player__playback {
     display: grid;
-    min-block-size: 4.5rem;
+    min-block-size: 0;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 0.55rem;
-    padding: 0.55rem;
+    gap: 0.45rem;
+    padding: 0.48rem;
     border: 1px solid var(--color-border);
     border-radius: 10px;
     background: var(--color-bg-soft);
@@ -279,7 +268,7 @@ const { tracks } = Astro.props;
     border-radius: 50%;
     background: var(--color-pink);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-pink) 12%, transparent);
-    color: #fff;
+    color: var(--color-text-inverse);
     cursor: pointer;
     font-size: 0.86rem;
     place-items: center;
@@ -300,7 +289,7 @@ const { tracks } = Astro.props;
   .header-music-player__timeline > span {
     overflow: hidden;
     color: var(--color-text-muted);
-    font-size: 0.59rem;
+    font-size: var(--text-min);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -315,7 +304,8 @@ const { tracks } = Astro.props;
     display: flex;
     justify-content: space-between;
     color: var(--color-text-muted);
-    font: 650 0.5rem/1 var(--font-mono);
+    font: 600 var(--text-min)/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
   .header-music-player__volume {
@@ -325,7 +315,7 @@ const { tracks } = Astro.props;
     align-items: center;
     gap: 0.45rem;
     color: var(--color-text-muted);
-    font: 700 0.48rem/1 var(--font-mono);
+    font: 600 var(--text-min)/1 var(--font-sans);
   }
 
   .header-music-player > audio {
@@ -334,8 +324,8 @@ const { tracks } = Astro.props;
 
   .header-music-player__library {
     display: grid;
-    gap: 0.48rem;
-    margin-block-start: 0.62rem;
+    gap: 0.4rem;
+    margin-block-start: 0.48rem;
   }
 
   .header-music-player__search {
@@ -363,7 +353,7 @@ const { tracks } = Astro.props;
     outline: 0;
     background: transparent;
     color: var(--color-text);
-    font: 650 0.66rem/1 var(--font-sans);
+    font: 500 var(--text-sm)/1.2 var(--font-sans);
   }
 
   .header-music-player__search input::placeholder {
@@ -372,8 +362,8 @@ const { tracks } = Astro.props;
 
   .header-music-player__tracks {
     display: grid;
-    max-block-size: 8.2rem;
-    gap: 0.22rem;
+    max-block-size: 6.5rem;
+    gap: 0.25rem;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -405,7 +395,8 @@ const { tracks } = Astro.props;
 
   .header-music-player__track-index {
     color: var(--color-text-muted);
-    font: 700 0.52rem/1 var(--font-mono);
+    font: 600 var(--text-min)/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
   .header-music-player__track-cover {
@@ -438,20 +429,20 @@ const { tracks } = Astro.props;
   }
 
   .header-music-player__track-copy strong {
-    font-size: 0.67rem;
+    font-size: var(--text-sm);
   }
 
   .header-music-player__track-copy small {
     margin-block-start: 0.18rem;
     color: var(--color-text-muted);
-    font-size: 0.56rem;
+    font-size: var(--text-min);
   }
 
   .header-music-player__empty {
     margin: 0;
     padding: 0.85rem 0.5rem;
     color: var(--color-text-muted);
-    font-size: 0.62rem;
+    font-size: var(--text-min);
     text-align: center;
   }
 
@@ -463,13 +454,13 @@ const { tracks } = Astro.props;
 
   .header-music-player__link {
     display: inline-flex;
-    min-block-size: 2rem;
+    min-block-size: 2.25rem;
     align-items: center;
-    gap: 0.3rem;
-    margin-block-start: 0.55rem;
+    gap: 0.35rem;
+    margin-block-start: 0.4rem;
     color: var(--color-accent-strong);
-    font-size: 0.62rem;
-    font-weight: 750;
+    font-size: var(--text-min);
+    font-weight: 600;
   }
 
   @keyframes header-music-pulse {

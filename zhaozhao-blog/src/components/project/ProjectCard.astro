@@ -27,20 +27,18 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
   data-project-card
   data-project-status={project.data.status}
   aria-labelledby={`project-title-${index}`}
-  data-reveal
 >
   <header class="project-card__topline">
-    <span class="project-card__number" aria-hidden="true">
-      {String(index + 1).padStart(2, "0")}
-    </span>
     <span class:list={["project-card__status", `project-card__status--${project.data.status}`]}>
       <i aria-hidden="true"></i>
       {statusLabels[project.data.status]}
     </span>
+    <p class="project-card__date">
+      <time datetime={project.data.date.toISOString()}>{dateLabel}</time>
+    </p>
   </header>
 
   <div class="project-card__body">
-    <p class="project-card__date"><time datetime={project.data.date.toISOString()}>{dateLabel}</time></p>
     <h2 id={`project-title-${index}`}><a href={projectHref}>{project.data.title}</a></h2>
     <p class="project-card__description">{project.data.description}</p>
 
@@ -58,12 +56,12 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
       <div class="project-card__external" aria-label="项目外部链接">
         {project.data.repositoryUrl && (
           <a href={project.data.repositoryUrl} target="_blank" rel="noreferrer noopener">
-            仓库 <ExternalLink size={13} stroke-width={1.8} aria-hidden="true" />
+            仓库 <ExternalLink size={14} stroke-width={1.8} aria-hidden="true" />
           </a>
         )}
         {project.data.demoUrl && (
           <a href={project.data.demoUrl} target="_blank" rel="noreferrer noopener">
-            演示 <ExternalLink size={13} stroke-width={1.8} aria-hidden="true" />
+            演示 <ExternalLink size={14} stroke-width={1.8} aria-hidden="true" />
           </a>
         )}
       </div>
@@ -73,13 +71,11 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
 
 <style>
   .project-card {
-    position: relative;
     display: flex;
     min-inline-size: 0;
-    min-block-size: 20.5rem;
+    min-block-size: 19.5rem;
     flex-direction: column;
     padding: clamp(1.3rem, 2.6vw, 1.75rem);
-    overflow: clip;
     border-radius: var(--radius-card);
     transition:
       border-color var(--transition-base),
@@ -87,57 +83,37 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
       transform var(--transition-base);
   }
 
-  .project-card::before {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline: 0;
-    block-size: 3px;
-    background: linear-gradient(90deg, var(--color-accent), var(--color-pink));
-    content: "";
-    transform: scaleX(0.24);
-    transform-origin: left;
-    transition: transform var(--transition-base);
-  }
-
+  .project-card:hover,
   .project-card:has(h2 a:hover) {
-    border-color: color-mix(in srgb, var(--color-accent) 46%, var(--color-border));
+    border-color: var(--color-border-accent);
     box-shadow: var(--shadow-card-hover);
-    transform: translateY(-4px);
-  }
-
-  .project-card:has(h2 a:hover)::before {
-    transform: scaleX(1);
+    transform: translateY(-2px);
   }
 
   .project-card__topline {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .project-card__number {
-    color: var(--color-text-muted);
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    font-weight: 600;
+    gap: 0.75rem 1rem;
   }
 
   .project-card__status {
     display: inline-flex;
     align-items: center;
     gap: 0.42rem;
-    padding: 0.24rem 0.62rem;
+    padding: 0.25rem 0.7rem;
     border-radius: var(--radius-pill);
     background: var(--color-bg-soft);
     color: var(--color-text-muted);
-    font-size: 0.68rem;
-    font-weight: 700;
+    font-size: var(--text-min);
+    font-weight: 600;
+    line-height: 1.25;
   }
 
   .project-card__status i {
-    inline-size: 0.42rem;
-    block-size: 0.42rem;
+    inline-size: 0.44rem;
+    block-size: 0.44rem;
     border-radius: 50%;
     background: var(--color-text-muted);
   }
@@ -169,55 +145,58 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
     background: var(--color-warning);
   }
 
+  .project-card__date {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-min);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+
   .project-card__body {
     display: flex;
     flex: 1;
     flex-direction: column;
-  }
-
-  .project-card__date {
-    margin: 1.35rem 0 0.42rem;
-    color: var(--color-text-muted);
-    font-size: 0.68rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.08em;
+    margin-block-start: 1.15rem;
   }
 
   h2 {
     max-inline-size: none;
     margin: 0;
-    font-size: clamp(1.3rem, 2.2vw, 1.65rem);
-    font-weight: 660;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
+    font-weight: 700;
     letter-spacing: -0.025em;
-    line-height: 1.28;
+    line-height: 1.3;
   }
 
   h2 a {
     text-decoration-color: transparent;
     text-decoration-thickness: 0.08em;
-    text-underline-offset: 0.16em;
+    text-underline-offset: 0.18em;
+    transition: color var(--transition-fast), text-decoration-color var(--transition-fast);
   }
 
   h2 a:hover {
     color: var(--color-accent-strong);
-    text-decoration-color: var(--color-pink);
+    text-decoration-color: var(--color-accent);
   }
 
   .project-card__description {
-    margin: 1rem 0 1.35rem;
+    margin: 0.85rem 0 1.25rem;
     color: var(--color-text-muted);
-    font-size: 0.86rem;
-    line-height: 1.8;
+    font-size: 0.9375rem;
+    line-height: 1.75;
   }
 
   .project-card__tags {
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem 0.75rem;
-    margin: auto 0 1.5rem;
+    margin: auto 0 1.35rem;
     padding: 0;
     color: var(--color-text-muted);
-    font-size: 0.68rem;
+    font-size: var(--text-min);
     list-style: none;
   }
 
@@ -231,17 +210,19 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
     align-items: center;
     justify-content: space-between;
     gap: 0.8rem;
-    padding-block-start: 1rem;
+    padding-block-start: 0.85rem;
     border-block-start: 1px solid var(--color-border);
   }
 
   .project-card__detail {
     display: inline-flex;
+    min-block-size: 2.25rem;
     align-items: center;
-    gap: 0.7rem;
-    font-size: 0.73rem;
-    font-weight: 740;
+    gap: 0.55rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
     text-decoration: none;
+    transition: color var(--transition-fast);
   }
 
   .project-card__detail:hover {
@@ -250,17 +231,19 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
 
   .project-card__external {
     display: flex;
-    gap: 0.65rem;
+    gap: 0.75rem;
   }
 
   .project-card__external a {
     display: inline-flex;
+    min-block-size: 2.25rem;
     align-items: center;
     gap: 0.25rem;
     color: var(--color-text-muted);
-    font-size: 0.66rem;
-    font-weight: 690;
+    font-size: var(--text-min);
+    font-weight: 600;
     text-decoration: none;
+    transition: color var(--transition-fast);
   }
 
   .project-card__external a:hover {
@@ -269,10 +252,13 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
 
   @media (prefers-reduced-motion: reduce) {
     .project-card,
-    .project-card::before {
+    h2 a,
+    .project-card__detail,
+    .project-card__external a {
       transition: none;
     }
 
+    .project-card:hover,
     .project-card:has(h2 a:hover) {
       transform: none;
     }

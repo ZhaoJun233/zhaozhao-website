@@ -34,10 +34,7 @@ function isCurrent(href: string): boolean {
     data-nav-panel
   >
     <div class="mobile-nav__head">
-      <div>
-        <span class="mobile-nav__kicker">{mobile.kicker}</span>
-        <h2 id="mobile-navigation-title">{mobile.title}</h2>
-      </div>
+      <h2 id="mobile-navigation-title">{mobile.title}</h2>
       <button class="icon-button" type="button" aria-label="关闭导航" data-nav-close>
         <X size={20} stroke-width={1.8} aria-hidden="true" />
       </button>
@@ -45,10 +42,9 @@ function isCurrent(href: string): boolean {
 
     <nav aria-label="移动端主导航">
       <ul>
-        {navigation.items.map((item, index) => (
+        {navigation.items.map((item) => (
           <li>
             <a href={item.href} data-astro-prefetch="viewport" aria-current={isCurrent(item.href) ? "page" : undefined} data-nav-link>
-              <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
               <strong>{item.label}</strong>
             </a>
           </li>
@@ -92,36 +88,24 @@ function isCurrent(href: string): boolean {
     flex-direction: column;
     padding: clamp(1.1rem, 5vw, 1.6rem);
     border-inline-start: 1px solid var(--color-border);
-    background:
-      radial-gradient(circle at 100% 0, var(--color-pink-soft), transparent 19rem),
-      var(--color-bg-elevated);
+    background: var(--color-bg-elevated);
     box-shadow: var(--shadow-float);
     overflow-y: auto;
     overscroll-behavior: contain;
-    animation: nav-slide-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: nav-slide-in var(--transition-base) both;
   }
 
   .mobile-nav__head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding-block-end: clamp(1.5rem, 7vh, 3.4rem);
-  }
-
-  .mobile-nav__kicker {
-    display: block;
-    margin-block-end: 0.25rem;
-    color: var(--color-pink);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
+    padding-block-end: clamp(1.25rem, 5vh, 2.5rem);
   }
 
   .mobile-nav h2 {
     margin: 0;
-    font-size: clamp(1.5rem, 7vw, 2rem);
+    font-size: clamp(1.45rem, 6.5vw, 1.85rem);
   }
 
   .mobile-nav nav ul {
@@ -132,27 +116,21 @@ function isCurrent(href: string): boolean {
   }
 
   .mobile-nav nav a {
-    display: grid;
-    grid-template-columns: 2rem 1fr;
+    display: flex;
     align-items: center;
-    gap: 0.25rem;
-    padding-block: 0.7rem;
+    min-block-size: 3rem;
+    padding-block: 0.72rem;
     border-block-end: 1px solid var(--color-border);
     color: var(--color-text-soft);
     text-decoration: none;
-  }
-
-  .mobile-nav nav a > span {
-    color: var(--color-text-muted);
-    font-family: var(--font-serif);
-    font-size: 0.7rem;
+    transition: color var(--transition-fast);
   }
 
   .mobile-nav nav a strong {
     font-family: var(--font-serif);
-    font-size: clamp(1.25rem, 6vw, 1.65rem);
-    font-weight: 500;
-    letter-spacing: 0.02em;
+    font-size: clamp(1.2rem, 5.5vw, 1.5rem);
+    font-weight: 600;
+    letter-spacing: 0.015em;
   }
 
   .mobile-nav nav a:hover,
@@ -160,12 +138,9 @@ function isCurrent(href: string): boolean {
     color: var(--color-accent-strong);
   }
 
-  .mobile-nav nav a[aria-current="page"] > span {
-    color: var(--color-pink);
-  }
-
   .mobile-nav__search {
     display: flex;
+    min-block-size: 2.85rem;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
@@ -175,18 +150,18 @@ function isCurrent(href: string): boolean {
     border-radius: var(--radius-control);
     background: var(--color-bg-soft);
     color: var(--color-text-soft);
-    font-size: 0.85rem;
-    font-weight: 700;
+    font-size: var(--text-sm);
+    font-weight: 600;
     text-decoration: none;
   }
 
   .mobile-nav__note {
-    max-inline-size: 24ch;
+    max-inline-size: 26ch;
     margin-block: auto 0;
-    padding-block-start: 2.5rem;
+    padding-block-start: 2rem;
     color: var(--color-text-muted);
     font-family: var(--font-serif);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     line-height: 1.75;
   }
 

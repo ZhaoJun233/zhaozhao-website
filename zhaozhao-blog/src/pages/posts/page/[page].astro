@@ -1,6 +1,7 @@
 ---
 import PostCard from "../../../components/blog/PostCard.astro";
 import Pagination from "../../../components/blog/Pagination.astro";
+import PageHeader from "../../../components/layout/PageHeader.astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import { siteConfig } from "../../../config/site";
 import { paginate, sortPostEntries } from "../../../lib/content";
@@ -19,21 +20,22 @@ const page = paginate(posts, currentPage, siteConfig.pageSize);
   description={`浏览 ${profile.name} 的文章索引第 ${page.page} 页，共 ${page.total} 篇公开文章。`}
   class="discovery-page"
 >
-  <section class="posts-page section" aria-labelledby="posts-title">
+  <section class="posts-page section-band" aria-labelledby="posts-title">
     <div class="site-container">
-      <header class="page-heading" data-reveal>
-        <div>
-          <p class="eyebrow">Writing index · 第 {page.page} 页</p>
-          <h1 id="posts-title">所有文章</h1>
-          <p>按发布时间从新到旧，继续翻阅动画、开发与日常记录。</p>
-        </div>
-        <p class="page-number" aria-label={`当前第 ${page.page} 页，共 ${page.pageCount} 页`}>
-          <strong>{String(page.page).padStart(2, "0")}</strong>
-          <span>/ {String(page.pageCount).padStart(2, "0")}</span>
+      <PageHeader
+        title="所有文章"
+        titleId="posts-title"
+        description="按发布时间从新到旧，继续翻阅动画、开发与日常记录。"
+        backHref="/posts/"
+        backLabel="返回文章首页"
+      >
+        <p slot="aside" class="page-number" aria-label={`当前第 ${page.page} 页，共 ${page.pageCount} 页`}>
+          <strong>{page.page}</strong>
+          <span>/ {page.pageCount} 页</span>
         </p>
-      </header>
+      </PageHeader>
 
-      <div class="post-list" data-reveal-stagger="90">
+      <div class="post-list">
         {page.items.map((post, itemIndex) => (
           <PostCard
             post={post}
@@ -49,36 +51,6 @@ const page = paginate(posts, currentPage, siteConfig.pageSize);
 </BaseLayout>
 
 <style>
-  .posts-page {
-    padding-block: clamp(4.5rem, 8.5vw, 7rem) clamp(4.5rem, 9vw, 7.5rem);
-  }
-
-  .page-heading {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 2rem;
-    margin-bottom: clamp(2.25rem, 5.5vw, 4rem);
-    padding-bottom: clamp(1.6rem, 3.5vw, 2.5rem);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .page-heading h1 {
-    margin: 0.25rem 0 0;
-    font-family: var(--font-display, "Noto Serif SC", serif);
-    font-size: clamp(2.2rem, 5vw, 3.85rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.12;
-  }
-
-  .page-heading > div > p:last-child {
-    max-width: 38rem;
-    margin: 1rem 0 0;
-    color: var(--color-text-muted);
-    line-height: 1.8;
-  }
-
   .page-number {
     display: flex;
     align-items: baseline;
@@ -89,25 +61,19 @@ const page = paginate(posts, currentPage, siteConfig.pageSize);
 
   .page-number strong {
     color: var(--color-accent-strong);
-    font-family: var(--font-display, serif);
-    font-size: 2.4rem;
-    font-weight: 600;
+    font-family: var(--font-serif);
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1;
   }
 
   .page-number span {
     color: var(--color-text-muted);
-    font-size: 0.78rem;
+    font-size: var(--text-sm);
   }
 
   .post-list {
     max-width: 64rem;
     margin-inline: 0;
-  }
-
-  @media (max-width: 580px) {
-    .page-heading {
-      align-items: start;
-      flex-direction: column;
-    }
   }
 </style>

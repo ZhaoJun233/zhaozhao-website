@@ -11,7 +11,6 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
 {headings.length > 0 && (
   <div class="toc" data-table-of-contents>
     <nav class="toc__desktop" aria-labelledby="toc-desktop-title">
-      <p class="toc__eyebrow">On this page</p>
       <h2 id="toc-desktop-title">文章目录</h2>
       <ol>
         {headings.map((heading) => (
@@ -49,21 +48,12 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
     border-inline-start: 1px solid var(--color-border);
   }
 
-  .toc__eyebrow {
-    margin: 0 0 0.25rem;
-    color: var(--color-text-muted);
-    font-size: 0.62rem;
-    font-weight: 760;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-
   .toc h2 {
-    margin: 0 0 0.9rem;
+    margin: 0 0 0.85rem;
     font-family: var(--font-sans);
-    font-size: 0.84rem;
-    font-weight: 740;
-    letter-spacing: 0.04em;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    letter-spacing: 0.02em;
   }
 
   .toc ol {
@@ -89,16 +79,15 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
   .toc a {
     position: relative;
     display: block;
-    padding: 0.26rem 0.5rem;
+    padding: 0.28rem 0.55rem;
     border-radius: var(--radius-sm);
     color: var(--color-text-muted);
-    font-size: 0.78rem;
+    font-size: var(--text-min);
     line-height: 1.5;
     text-decoration: none;
     transition:
       color var(--transition-fast),
-      background-color var(--transition-fast),
-      transform var(--transition-fast);
+      background-color var(--transition-fast);
   }
 
   .toc a:hover,
@@ -108,7 +97,7 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
 
   .toc a[data-active] {
     background: color-mix(in srgb, var(--color-accent-soft) 52%, transparent);
-    font-weight: 680;
+    font-weight: 650;
   }
 
   .toc__desktop a[data-active]::before {
@@ -117,7 +106,7 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
     inset-inline-start: calc(-1rem - 1.5px);
     inline-size: 2.5px;
     border-radius: 999px;
-    background: linear-gradient(180deg, var(--color-accent), var(--color-pink));
+    background: var(--color-accent);
     content: "";
   }
 
@@ -125,7 +114,7 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
     display: none;
   }
 
-  @media (max-width: 1023px) {
+  @media (max-width: 899px) {
     .toc__desktop {
       display: none;
     }
@@ -135,7 +124,7 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
       padding: 0.85rem 1rem;
       border: 1px solid var(--color-border);
       border-radius: var(--radius-card);
-      background: var(--color-surface);
+      background: var(--color-surface-raised);
     }
 
     .toc__mobile summary {
@@ -144,8 +133,8 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
       justify-content: space-between;
       gap: 1rem;
       color: var(--color-text);
-      font-size: 0.84rem;
-      font-weight: 720;
+      font-size: var(--text-sm);
+      font-weight: 700;
       cursor: pointer;
       list-style: none;
     }
@@ -171,7 +160,7 @@ const headings = Astro.props.headings.filter(({ depth }) => depth >= 2 && depth 
     }
 
     .toc a {
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
     }
   }
 

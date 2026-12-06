@@ -1,6 +1,7 @@
 ---
 import { Search } from "lucide-astro";
 import PostCard from "../components/blog/PostCard.astro";
+import PageHeader from "../components/layout/PageHeader.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { sortPostEntries } from "../lib/content";
 import { loadRuntimeEditorial, loadRuntimePosts, loadRuntimeProfile } from "../lib/runtime-content";
@@ -27,17 +28,13 @@ const results = query
   page="search"
   class="search-page"
 >
-  <section class="search-section" aria-labelledby="search-page-title">
-    <div class="site-container search-shell">
-      <header class="search-heading" data-reveal>
-        <div>
-          <p class="eyebrow">{copy.eyebrow}</p>
-          <h1 id="search-page-title">{copy.heading}</h1>
-        </div>
-        <p>
-          {copy.introduction}
-        </p>
-      </header>
+  <section class="search-section section-band" aria-labelledby="search-page-title">
+    <div class="site-container">
+      <PageHeader
+        title={copy.heading}
+        titleId="search-page-title"
+        description={copy.introduction}
+      />
 
       <div class="search-surface surface-card">
         <form class="runtime-search" action="/search/" method="get" role="search">
@@ -63,71 +60,18 @@ const results = query
 </BaseLayout>
 
 <style>
-  .search-section {
-    position: relative;
-    padding-block: clamp(4rem, 9vw, 7rem) clamp(5rem, 11vw, 8.5rem);
-    overflow: clip;
-  }
-
-  .search-section::before {
-    position: absolute;
-    z-index: -1;
-    inset-block-start: clamp(2rem, 7vw, 6rem);
-    inset-inline-end: clamp(-3rem, 2vw, 4rem);
-    inline-size: clamp(11rem, 25vw, 22rem);
-    aspect-ratio: 1;
-    border: 1px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
-    border-radius: 50%;
-    box-shadow:
-      0 0 0 clamp(1.5rem, 4vw, 3.5rem) color-mix(in srgb, var(--color-pink-soft) 24%, transparent),
-      0 0 0 clamp(4rem, 9vw, 7rem) color-mix(in srgb, var(--color-accent-soft) 18%, transparent);
-    content: "";
-    pointer-events: none;
-  }
-
-  .search-shell {
-    max-inline-size: 64rem;
-  }
-
-  .search-heading {
-    display: grid;
-    align-items: end;
-    grid-template-columns: minmax(0, 1.25fr) minmax(16rem, 0.75fr);
-    gap: clamp(1.5rem, 6vw, 5rem);
-    margin-block-end: clamp(2.2rem, 6vw, 4.5rem);
-  }
-
-  .search-heading h1 {
-    max-inline-size: none;
-    margin: 0;
-    font-size: clamp(2.2rem, 5vw, 3.85rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-    text-wrap: pretty;
-  }
-
-  .search-heading > p {
-    max-inline-size: 35rem;
-    margin: 0 0 0.35rem;
-    color: var(--color-text-soft);
-    font-size: 0.9rem;
-    line-height: 1.85;
-  }
-
   .search-surface {
-    padding: clamp(1.15rem, 3.5vw, 2.15rem);
+    max-inline-size: 64rem;
+    padding: clamp(1.25rem, 3.5vw, 2.25rem);
     border-radius: var(--radius-lg);
-    background:
-      linear-gradient(135deg, color-mix(in srgb, var(--color-accent-soft) 24%, transparent), transparent 36%),
-      var(--color-surface-raised);
+    background: var(--color-surface-raised);
   }
 
   .runtime-search > label {
     display: block;
     margin-bottom: 0.55rem;
     color: var(--color-text-muted);
-    font-size: 0.74rem;
+    font-size: var(--text-sm);
     font-weight: 700;
   }
 
@@ -136,9 +80,9 @@ const results = query
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.7rem;
-    padding: 0.5rem 0.55rem 0.5rem 0.95rem;
+    padding: 0.45rem 0.5rem 0.45rem 0.95rem;
     border: 1px solid var(--color-border-strong);
-    border-radius: 12px;
+    border-radius: var(--radius-control);
     background: var(--color-bg);
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   }
@@ -155,15 +99,17 @@ const results = query
     background: transparent;
     color: var(--color-text);
     font: inherit;
+    font-size: var(--text-base);
   }
 
   .runtime-search button {
-    min-height: 2.5rem;
-    padding: 0.55rem 1.05rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 1.15rem;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: var(--color-accent-strong);
     color: var(--color-text-inverse);
+    font-size: var(--text-sm);
     font-weight: 700;
     cursor: pointer;
     transition: background-color var(--transition-fast), transform var(--transition-fast);
@@ -179,35 +125,38 @@ const results = query
   }
 
   .runtime-results > h2 {
-    margin: 0 0 1rem;
-    font-size: 1rem;
+    margin: 0 0 1.15rem;
+    font-family: var(--font-serif);
+    font-size: var(--text-lg);
   }
 
   .runtime-results > p {
+    margin: 0;
     padding: 2rem 0;
     border-block: 1px solid var(--color-border);
     color: var(--color-text-muted);
+    font-size: var(--text-base);
   }
 
-  @media (max-width: 760px) {
-    .search-heading {
-      align-items: start;
-      grid-template-columns: 1fr;
-      gap: 1.2rem;
-    }
-
-    .search-heading h1 {
-      max-inline-size: 11ch;
-    }
-
-    .search-heading > p {
-      max-inline-size: 42rem;
-    }
-  }
-
-  @media (max-width: 440px) {
+  @media (max-width: 639px) {
     .search-surface {
-      padding: 0.85rem;
+      padding: 0.95rem;
+    }
+
+    .runtime-search > div {
+      gap: 0.5rem;
+      padding: 0.35rem 0.4rem 0.35rem 0.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .runtime-search > div,
+    .runtime-search button {
+      transition: none;
+    }
+
+    .runtime-search button:hover {
+      transform: none;
     }
   }
 </style>

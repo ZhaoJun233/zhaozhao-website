@@ -1,6 +1,7 @@
 ---
 import { siteConfig } from "../../config/site";
 import type { RuntimePost } from "../../lib/runtime-content";
+import SectionHeader from "../layout/SectionHeader.astro";
 
 interface Props {
   posts: RuntimePost[];
@@ -17,26 +18,18 @@ const dateFormatter = new Intl.DateTimeFormat(siteConfig.locale, {
 
 {posts.length > 0 && (
   <section class="related-posts" aria-labelledby="related-posts-title">
-    <header data-reveal>
-      <p class="eyebrow">Keep reading · 延伸阅读</p>
-      <h2 id="related-posts-title">也许你还会喜欢</h2>
-    </header>
-    <div class="related-posts__grid" data-reveal-stagger="90">
-      {posts.map((post, index) => (
-        <article class="related-post" data-reveal>
-          <span class="related-post__number" aria-hidden="true">
-            {String(index + 1).padStart(2, "0")}
-          </span>
-          <div>
-            <p class="related-post__meta">
-              <span>{post.data.category}</span>
-              <time datetime={post.data.publishedAt.toISOString()}>
-                {dateFormatter.format(post.data.publishedAt)}
-              </time>
-            </p>
-            <h3><a href={encodeURI(`/posts/${post.id}/`)}>{post.data.title}</a></h3>
-            <p>{post.data.description}</p>
-          </div>
+    <SectionHeader title="也许你还会喜欢" titleId="related-posts-title" />
+    <div class="related-posts__grid">
+      {posts.map((post) => (
+        <article class="related-post">
+          <p class="related-post__meta">
+            <span>{post.data.category}</span>
+            <time datetime={post.data.publishedAt.toISOString()}>
+              {dateFormatter.format(post.data.publishedAt)}
+            </time>
+          </p>
+          <h3><a href={encodeURI(`/posts/${post.id}/`)}>{post.data.title}</a></h3>
+          <p>{post.data.description}</p>
         </article>
       ))}
     </div>
@@ -45,18 +38,9 @@ const dateFormatter = new Intl.DateTimeFormat(siteConfig.locale, {
 
 <style>
   .related-posts {
-    margin-block-start: clamp(4rem, 9vw, 7rem);
-    padding-block-start: clamp(2rem, 5vw, 3.5rem);
+    margin-block-start: clamp(4rem, 9vw, 6.5rem);
+    padding-block-start: clamp(2rem, 5vw, 3.25rem);
     border-block-start: 1px solid var(--color-border);
-  }
-
-  .related-posts header {
-    margin-block-end: 1.6rem;
-  }
-
-  .related-posts header h2 {
-    margin: 0;
-    font-size: clamp(1.55rem, 4vw, 2.3rem);
   }
 
   .related-posts__grid {
@@ -66,77 +50,77 @@ const dateFormatter = new Intl.DateTimeFormat(siteConfig.locale, {
   }
 
   .related-post {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.9rem;
-    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-inline-size: 0;
+    padding: 1.25rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
     background: var(--color-surface-raised);
     box-shadow: var(--shadow-card);
-    transition: border-color var(--transition-fast), transform var(--transition-fast);
+    transition:
+      border-color var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .related-post:has(a:hover) {
-    border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+    border-color: var(--color-border-accent);
     transform: translateY(-2px);
-  }
-
-  .related-post__number {
-    color: var(--color-pink-strong);
-    font-family: var(--font-serif);
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
   }
 
   .related-post__meta {
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem 0.7rem;
-    margin: 0 0 0.55rem;
+    margin: 0 0 0.25rem;
     color: var(--color-text-muted);
-    font-size: 0.65rem;
+    font-size: var(--text-min);
+    font-variant-numeric: tabular-nums;
   }
 
   .related-post__meta span {
     color: var(--color-accent);
-    font-weight: 720;
+    font-weight: 700;
   }
 
   .related-post h3 {
     margin: 0;
-    font-size: clamp(1rem, 2vw, 1.16rem);
-    line-height: 1.45;
+    font-size: clamp(1.05rem, 1.6vw, 1.2rem);
+    font-weight: 700;
+    line-height: 1.42;
   }
 
   .related-post h3 a {
     text-decoration-color: transparent;
+    transition: color var(--transition-fast), text-decoration-color var(--transition-fast);
   }
 
   .related-post h3 a:hover {
     color: var(--color-accent-strong);
-    text-decoration-color: var(--color-pink);
+    text-decoration-color: var(--color-accent);
   }
 
   .related-post h3 + p {
     display: -webkit-box;
-    margin: 0.65rem 0 0;
+    margin: 0.35rem 0 0;
     overflow: hidden;
     color: var(--color-text-muted);
-    font-size: 0.76rem;
+    font-size: var(--text-sm);
     line-height: 1.68;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
 
-  @media (max-width: 840px) {
+  @media (max-width: 899px) {
     .related-posts__grid {
       grid-template-columns: 1fr;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .related-post {
+    .related-post,
+    .related-post h3 a {
       transition: none;
     }
 

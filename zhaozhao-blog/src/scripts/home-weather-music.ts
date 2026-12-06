@@ -3,18 +3,12 @@ import type {
   MusicPlaybackState,
   MusicSelection,
 } from "./music-events";
-
-type WeatherSnapshot = {
-  area: string;
-  code: number;
-  condition: string;
-  temperature: number;
-  apparentTemperature: number;
-  humidity: number;
-  windDirection: number;
-  windSpeed: number;
-  observedAt: string;
-};
+import {
+  WEATHER_REFRESH_MS,
+  getCachedWeather,
+  requestWeatherSnapshot,
+  type WeatherSnapshot,
+} from "./weather-bus";
 
 type WeatherNotes = Record<"clear" | "cloudy" | "rain" | "snow" | "storm" | "fallback", string>;
 
@@ -58,8 +52,6 @@ function initializeHomeWeatherMusic(): void {
   const endpoint = section.dataset.weatherEndpoint ?? "/api/weather/";
   const coverEndpoint = section.dataset.coverEndpoint ?? "/api/music/covers/";
   const drawerStorageKey = "hero-weather-music-open";
-  const mobileQuery = window.matchMedia("(max-width: 899px)");
-  const weatherRefreshMs = 10 * 60 * 1000;
   let refreshTimer: number | undefined;
   let lastWeatherSuccess = 0;
   let hasWeatherSnapshot = false;
@@ -103,7 +95,6 @@ function initializeHomeWeatherMusic(): void {
     hasWeatherSnapshot = true;
     lastWeatherSuccess = Date.now();
     weatherPanel?.setAttribute("aria-busy", "false");
-    window.dispatchEvent(new CustomEvent("site:weather-snapshot", { detail: snapshot }));
   };
 
   const showWeatherFailure = () => {
@@ -116,20 +107,26 @@ function initializeHomeWeatherMusic(): void {
     weatherPanel?.setAttribute("aria-busy", "false");
   };
 
-  const loadWeather = async (weatherEndpoint: string, generation: number) => {
+  const loadWeather = async (
+    weatherEndpoint: string,
+    generation: number,
+    force: boolean,
+  ) => {
     activeWeatherAbort?.abort();
     const controller = new AbortController();
     activeWeatherAbort = controller;
     try {
-      const response = await fetch(weatherEndpoint, {
-        cache: "no-store",
-        headers: { accept: "application/json" },
-        signal: controller.signal,
+      const snapshot = await requestWeatherSnapshot(weatherEndpoint, {
+        force,
+        signal: force ? controller.signal : undefined,
       });
-      const result = await response.json() as { data?: WeatherSnapshot; error?: string };
-      if (!response.ok || !result.data) throw new Error(result.error ?? "天气读取失败。");
-      if (generation === refreshGeneration && drawerIsOpen() && !document.hidden) {
-        showWeather(result.data);
+      if (
+        !controller.signal.aborted &&
+        generation === refreshGeneration &&
+        drawerIsOpen() &&
+        !document.hidden
+      ) {
+        showWeather(snapshot);
         return true;
       }
       return false;
@@ -150,8 +147,15 @@ function initializeHomeWeatherMusic(): void {
     });
   });
 
-  const refreshWeather = async (requestDeviceLocation = false) => {
+  const refreshWeather = async (requestDeviceLocation = false, force = false) => {
     if (!drawerIsOpen() || document.hidden) return;
+    if (!requestDeviceLocation && !force) {
+      const cached = getCachedWeather();
+      if (cached) {
+        showWeather(cached);
+        return;
+      }
+    }
     const generation = ++refreshGeneration;
     if (!hasWeatherSnapshot) weatherPanel?.setAttribute("aria-busy", "true");
     const weatherEndpoint = new URL(endpoint, window.location.origin);
@@ -174,7 +178,11 @@ function initializeHomeWeatherMusic(): void {
           fallbackMessage = "浏览器不支持设备定位，已按 IP 更新";
         }
       }
-      const loaded = await loadWeather(`${weatherEndpoint.pathname}${weatherEndpoint.search}`, generation);
+      const loaded = await loadWeather(
+        `${weatherEndpoint.pathname}${weatherEndpoint.search}`,
+        generation,
+        requestDeviceLocation || force,
+      );
       if (loaded && fallbackMessage) setText("[data-weather-refresh-status]", fallbackMessage);
     } finally {
       if (requestDeviceLocation) locationRefresh?.removeAttribute("disabled");
@@ -196,7 +204,7 @@ function initializeHomeWeatherMusic(): void {
     if (refreshTimer !== undefined) window.clearInterval(refreshTimer);
     refreshTimer = undefined;
     if (!drawerIsOpen() || document.hidden) return;
-    refreshTimer = window.setInterval(() => void refreshWeather(), weatherRefreshMs);
+    refreshTimer = window.setInterval(() => void refreshWeather(false, true), WEATHER_REFRESH_MS);
   };
 
   const storedDrawerState = (): boolean | undefined => {
@@ -334,15 +342,23 @@ function initializeHomeWeatherMusic(): void {
   };
 
   const handleToggle = () => setDrawerOpen(!drawerIsOpen());
-  const handleLocationRefresh = () => void refreshWeather(true);
+  const handleLocationRefresh = () => void refreshWeather(true, true);
   const handleVisibility = () => {
     if (document.hidden) {
       stopWeatherRefresh();
       return;
     }
     if (!drawerIsOpen()) return;
-    if (!lastWeatherSuccess || Date.now() - lastWeatherSuccess >= weatherRefreshMs) void refreshWeather();
+    if (!lastWeatherSuccess || Date.now() - lastWeatherSuccess >= WEATHER_REFRESH_MS) {
+      void refreshWeather(false, true);
+    }
     startWeatherRefresh();
+  };
+  const handleWeatherSnapshot = (event: Event) => {
+    const snapshot = (event as CustomEvent<WeatherSnapshot>).detail;
+    if (snapshot && typeof snapshot.area === "string" && typeof snapshot.temperature === "number") {
+      showWeather(snapshot);
+    }
   };
   const handleMusicClick = (event: Event) => {
     if ((event.target as HTMLElement).closest("[data-home-music-toggle]")) {
@@ -384,11 +400,12 @@ function initializeHomeWeatherMusic(): void {
   document.addEventListener("visibilitychange", handleVisibility);
   document.addEventListener("site:music-change", handleMusicChange);
   document.addEventListener("site:music-state", handleMusicState);
+  window.addEventListener("site:weather-snapshot", handleWeatherSnapshot);
 
   applyMusicSelection(selectedTrackFromHeader());
   void loadTrackCovers();
   document.dispatchEvent(new CustomEvent("site:music-state-request"));
-  setDrawerOpen(storedDrawerState() ?? !mobileQuery.matches, false);
+  setDrawerOpen(storedDrawerState() ?? false, false);
 
   cleanupActiveSection = () => {
     stopWeatherRefresh();
@@ -402,6 +419,7 @@ function initializeHomeWeatherMusic(): void {
     document.removeEventListener("visibilitychange", handleVisibility);
     document.removeEventListener("site:music-change", handleMusicChange);
     document.removeEventListener("site:music-state", handleMusicState);
+    window.removeEventListener("site:weather-snapshot", handleWeatherSnapshot);
     delete section.dataset.weatherMusicReady;
     cleanupActiveSection = undefined;
   };

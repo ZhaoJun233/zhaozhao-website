@@ -5,7 +5,6 @@ import HomeHero from "../components/home/HomeHero.astro";
 import HomeIntroduction from "../components/home/HomeIntroduction.astro";
 import HomeWeatherMusic from "../components/home/HomeWeatherMusic.astro";
 import TopicBand, { type HomeTopic } from "../components/home/TopicBand.astro";
-import { siteConfig } from "../config/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getDatabase } from "../lib/cloudflare/bindings";
 import { buildCategoryIndex, sortPostEntries } from "../lib/content";
@@ -15,7 +14,6 @@ import {
   loadRuntimePosts,
   loadRuntimeProfile,
   loadRuntimeProjects,
-  type RuntimePost,
 } from "../lib/runtime-content";
 
 const publishedPosts = sortPostEntries(
@@ -51,17 +49,6 @@ const topics: HomeTopic[] = buildCategoryIndex(
   count,
   href: encodeURI(`/categories/${slug}/`),
 }));
-
-const latestPost: RuntimePost | undefined = publishedPosts[0];
-const latestDate = latestPost?.data.publishedAt;
-const latestDateLabel = latestDate
-  ? new Intl.DateTimeFormat(siteConfig.locale, {
-      timeZone: siteConfig.timeZone,
-      month: "2-digit",
-      day: "2-digit",
-    }).format(latestDate)
-  : "—";
-const status = editorial.homepage.status;
 ---
 
 <BaseLayout
@@ -82,18 +69,6 @@ const status = editorial.homepage.status;
     />
   </HomeHero>
 
-  <aside class="site-status" aria-label="站点近况">
-    <div class="status-inner">
-      <p class="status-live"><i aria-hidden="true"></i><span>{status.label}</span><strong>{status.message}</strong></p>
-      <dl>
-        <div><dt>{status.postsLabel}</dt><dd>{publishedPosts.length}</dd></div>
-        <div><dt>{status.topicsLabel}</dt><dd>{topics.length}</dd></div>
-        <div><dt>{status.latestLabel}</dt><dd>{latestDateLabel}</dd></div>
-      </dl>
-      <p class="status-note">{topics.map(({ label }) => label).join(" · ")}</p>
-    </div>
-  </aside>
-
   <FeaturedPosts posts={homePosts} copy={editorial.homepage.featuredPosts} />
   <TopicBand topics={topics} copy={editorial.homepage.topics} />
   <FeaturedProjects projects={homeProjects} copy={editorial.homepage.featuredProjects} />
@@ -103,137 +78,3 @@ const status = editorial.homepage.status;
     artwork={editorial.artwork.aboutSummerDream}
   />
 </BaseLayout>
-
-<style>
-  .site-status {
-    position: relative;
-    z-index: 5;
-    padding: 0 var(--page-gutter);
-    border-bottom: 1px solid var(--color-border);
-    background: var(--color-bg);
-    color: var(--color-text);
-  }
-
-  .status-inner {
-    display: grid;
-    width: min(100%, var(--content-width));
-    min-height: 4.7rem;
-    align-items: center;
-    margin: 0 auto;
-    grid-template-columns: minmax(11rem, 1fr) auto minmax(9rem, 1fr);
-    gap: clamp(1.25rem, 4vw, 3rem);
-  }
-
-  .status-live {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    margin: 0;
-    font-size: 0.7rem;
-  }
-
-  .status-live i {
-    position: relative;
-    width: 0.46rem;
-    height: 0.46rem;
-    border-radius: 50%;
-    background: var(--color-success, #247b56);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success, #247b56) 16%, transparent);
-  }
-
-  .status-live i::after {
-    position: absolute;
-    inset: -2px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--color-success, #247b56) 42%, transparent);
-    content: "";
-    animation: status-dot-pulse 2.6s ease-out infinite;
-    pointer-events: none;
-  }
-
-  :global(html[data-motion-paused="true"]) .status-live i::after {
-    animation-play-state: paused;
-  }
-
-  @keyframes status-dot-pulse {
-    0% { transform: scale(1); opacity: 0.55; }
-    70%, 100% { transform: scale(2.4); opacity: 0; }
-  }
-
-  .status-live span {
-    color: var(--color-text-muted);
-    letter-spacing: 0.06em;
-  }
-
-  .status-live strong {
-    font-weight: 700;
-  }
-
-  dl {
-    display: flex;
-    align-items: center;
-    gap: clamp(1rem, 3vw, 2.2rem);
-    margin: 0;
-  }
-
-  dl div {
-    display: flex;
-    align-items: baseline;
-    gap: 0.45rem;
-  }
-
-  dl div + div {
-    padding-inline-start: clamp(1rem, 2.4vw, 1.8rem);
-    border-inline-start: 1px solid var(--color-border);
-  }
-
-  dt {
-    color: var(--color-text-muted);
-    font-size: 0.7rem;
-  }
-
-  dd {
-    margin: 0;
-    color: var(--color-accent-strong);
-    font-family: var(--font-display);
-    font-size: 1.05rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .status-note {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: 0.7rem;
-    letter-spacing: 0.12em;
-    text-align: right;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .status-live i::after {
-      animation: none;
-      opacity: 0;
-    }
-  }
-
-  @media (max-width: 700px) {
-    .status-inner {
-      min-height: 4.15rem;
-      grid-template-columns: 1fr auto;
-      gap: 1rem;
-    }
-
-    .status-live span,
-    .status-note {
-      display: none;
-    }
-
-    dl {
-      gap: 0.8rem;
-    }
-
-    dl div:not(:last-child) {
-      display: none;
-    }
-  }
-</style>
