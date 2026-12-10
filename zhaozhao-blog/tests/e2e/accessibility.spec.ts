@@ -115,6 +115,21 @@ test("后台页面内容设置没有自动检测到的 WCAG A/AA 问题", async 
   await page.getByRole("button", { name: "进入后台" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "后台概览" })).toBeVisible();
   await page.goto("/admin/content/");
+  await expect(page.locator('[data-setting-editor][data-setting-key="profile"]')).toBeVisible();
+  const profileResults = await new AxeBuilder({ page })
+    .include("#admin-main")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(profileResults.violations).toEqual([]);
+
+  await page.getByRole("button", { name: "关于页", exact: true }).click();
+  await expect(page.locator('[data-setting-editor][data-setting-key="about"]')).toBeVisible();
+  const aboutResults = await new AxeBuilder({ page })
+    .include("#admin-main")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(aboutResults.violations).toEqual([]);
+
   await page.getByRole("button", { name: "首页天气与音乐" }).click();
   await expect(page.locator('[data-setting-editor][data-setting-key="now_page"]')).toBeVisible();
 
@@ -158,6 +173,19 @@ test("后台支持深色模式切换且页面内容与文章页没有自动检�
 
   await page.goto("/admin/content/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator('[data-setting-editor][data-setting-key="profile"]')).toBeVisible();
+  const darkProfileResults = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(darkProfileResults.violations).toEqual([]);
+
+  await page.getByRole("button", { name: "关于页", exact: true }).click();
+  await expect(page.locator('[data-setting-editor][data-setting-key="about"]')).toBeVisible();
+  const darkAboutResults = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(darkAboutResults.violations).toEqual([]);
+
   await page.getByRole("button", { name: "首页天气与音乐" }).click();
   await expect(page.locator('[data-setting-editor][data-setting-key="now_page"]')).toBeVisible();
 

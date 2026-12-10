@@ -663,3 +663,133 @@ test("mobile cover picker shows upload feedback and a preview", async ({ page },
     }
   }
 });
+
+test("administrator uploads and replaces shared avatar from profile and about tabs", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-1440", "共享头像写入流程只执行一次。");
+  let originalProfile: Record<string, unknown> | undefined;
+  let originalAbout: Record<string, unknown> | undefined;
+
+  try {
+    await loginAsAdministrator(page);
+    const [profileRes, aboutRes] = await Promise.all([
+      page.request.get("/api/admin/settings/profile/"),
+      page.request.get("/api/admin/settings/about/"),
+    ]);
+    expect(profileRes.ok()).toBe(true);
+    expect(aboutRes.ok()).toBe(true);
+    originalProfile = ((await profileRes.json()) as { data: Record<string, unknown> }).data;
+    originalAbout = ((await aboutRes.json()) as { data: Record<string, unknown> }).data;
+
+    await page.goto("/admin/content/");
+    await expect(page.locator('[data-setting-editor][data-setting-key="profile"]')).toBeVisible();
+
+    const profileTrigger = page.locator('[data-avatar-upload-trigger="profile-avatar"]');
+    await expect(profileTrigger).toBeVisible();
+    const profileTriggerBox = await profileTrigger.boundingBox();
+    expect(profileTriggerBox).not.toBeNull();
+    expect(profileTriggerBox!.height).toBeGreaterThanOrEqual(44);
+
+    const profileChooserPromise = page.waitForEvent("filechooser");
+    await profileTrigger.click();
+    await (await profileChooserPromise).setFiles("tests/fixtures/post-cover.png");
+
+    const profileAvatarInput = page.locator('[data-setting-field="avatar"] input[data-setting-path]');
+    await expect(profileAvatarInput).toHaveValue(/^\/media\/uploads\/.+\/$/);
+    const firstAvatarUrl = await profileAvatarInput.inputValue();
+    await expect(page.locator('[data-avatar-preview-image="profile-avatar"]'))
+      .toHaveAttribute("src", firstAvatarUrl);
+    await expect(page.locator('[data-avatar-status="profile-avatar"]')).toContainText("新头像已上传");
+
+    await page.getByRole("button", { name: "保存当前区域" }).click();
+    await expect(page.locator("[data-setting-status]")).toContainText("已保存");
+
+    await page.getByRole("button", { name: "关于页", exact: true }).click();
+    await expect(page.locator('[data-setting-editor][data-setting-key="about"]')).toBeVisible();
+    const aboutAvatarInput = page.locator("[data-shared-avatar-input]");
+    await expect(aboutAvatarInput).toHaveValue(firstAvatarUrl);
+    await expect(page.locator('[data-avatar-preview-image="about-avatar"]'))
+      .toHaveAttribute("src", firstAvatarUrl);
+
+    await page.goto("/about/");
+    const aboutPageAvatar = page.locator(".about-profile__avatar img");
+    await expect(aboutPageAvatar).toHaveAttribute("src", firstAvatarUrl);
+    expect((await request.get(`${firstAvatarUrl}?verify=${Date.now()}`)).status()).toBe(200);
+
+    await page.goto("/admin/content/");
+    await page.getByRole("button", { name: "关于页", exact: true }).click();
+    await expect(page.locator('[data-setting-editor][data-setting-key="about"]')).toBeVisible();
+
+    const aboutTrigger = page.locator('[data-avatar-upload-trigger="about-avatar"]');
+    await expect(aboutTrigger).toBeVisible();
+    const aboutChooserPromise = page.waitForEvent("filechooser");
+    await aboutTrigger.click();
+    await (await aboutChooserPromise).setFiles("tests/fixtures/post-inline.png");
+
+    await expect(aboutAvatarInput).toHaveValue(/^\/media\/uploads\/.+\/$/);
+    await expect(aboutAvatarInput).not.toHaveValue(firstAvatarUrl);
+    const secondAvatarUrl = await aboutAvatarInput.inputValue();
+    await expect(page.locator('[data-avatar-preview-image="about-avatar"]'))
+      .toHaveAttribute("src", secondAvatarUrl);
+
+    await page.getByRole("button", { name: "保存当前区域" }).click();
+    await expect(page.locator("[data-setting-status]")).toContainText("已保存（含共享头像）");
+
+    await page.getByRole("button", { name: "个人资料", exact: true }).click();
+    await expect(page.locator('[data-setting-editor][data-setting-key="profile"]')).toBeVisible();
+    await expect(page.locator('[data-setting-field="avatar"] input[data-setting-path]'))
+      .toHaveValue(secondAvatarUrl);
+    await expect(page.locator('[data-avatar-preview-image="profile-avatar"]'))
+      .toHaveAttribute("src", secondAvatarUrl);
+
+    await page.goto("/about/");
+    await expect(page.locator(".about-profile__avatar img")).toHaveAttribute("src", secondAvatarUrl);
+    expect((await request.get(`${secondAvatarUrl}?verify=${Date.now()}`)).status()).toBe(200);
+
+    await page.goto("/posts/astro-content-collections/");
+    await expect(page.locator(".article-author img")).toHaveAttribute("src", secondAvatarUrl);
+  } finally {
+    const origin = page.url().startsWith("http") ? new URL(page.url()).origin : "http://127.0.0.1:4322";
+    if (originalProfile) {
+      await page.request.put("/api/admin/settings/profile/", {
+        headers: { origin },
+        data: originalProfile,
+      });
+    }
+    if (originalAbout) {
+      await page.request.put("/api/admin/settings/about/", {
+        headers: { origin },
+        data: originalAbout,
+      });
+    }
+  }
+});
+
+test("profile and about avatar uploaders fit mobile viewport without overflow", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-390", "窄屏布局检查只在 390px 视口执行。");
+  await loginAsAdministrator(page);
+  await page.goto("/admin/content/");
+  await expect(page.locator('[data-setting-editor][data-setting-key="profile"]')).toBeVisible();
+
+  const checkNoOverflow = async (triggerSelector: string) => {
+    const trigger = page.locator(triggerSelector);
+    await expect(trigger).toBeVisible();
+    const box = await trigger.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    const widths = await page.evaluate(() => ({
+      client: document.documentElement.clientWidth,
+      scroll: document.documentElement.scrollWidth,
+    }));
+    expect(widths.scroll).toBeLessThanOrEqual(widths.client);
+  };
+
+  await checkNoOverflow('[data-avatar-upload-trigger="profile-avatar"]');
+  await page.getByRole("button", { name: "关于页", exact: true }).click();
+  await expect(page.locator('[data-setting-editor][data-setting-key="about"]')).toBeVisible();
+  await checkNoOverflow('[data-avatar-upload-trigger="about-avatar"]');
+});
