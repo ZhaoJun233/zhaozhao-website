@@ -1,10 +1,6 @@
 ---
 import { siteConfig } from "../../config/site";
-import {
-  buildCanonical,
-  type JsonLdNode,
-  type SeoImage,
-} from "../../lib/seo";
+import { buildCanonical, type JsonLdNode, type SeoImage } from "../../lib/seo";
 
 interface Props {
   title: string;
@@ -28,15 +24,11 @@ const {
   siteTitle = siteConfig.title,
 } = Astro.props;
 
-const pageTitle = title === siteTitle || title.includes(siteName)
-  ? title
-  : `${title} | ${siteName}`;
+const pageTitle =
+  title === siteTitle || title.includes(siteName) ? title : `${title} | ${siteName}`;
 const canonicalUrl = buildCanonical(canonical);
-const imageSource = image instanceof URL
-  ? image.href
-  : typeof image === "string"
-    ? image
-    : image?.src;
+const imageSource =
+  image instanceof URL ? image.href : typeof image === "string" ? image : image?.src;
 const socialImage = imageSource ? new URL(imageSource, canonicalUrl).href : undefined;
 const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---

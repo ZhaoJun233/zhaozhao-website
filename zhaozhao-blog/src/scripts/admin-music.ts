@@ -43,7 +43,10 @@ if (page) {
   let formGeneration = 0;
 
   const messageFrom = (result: ApiResult<unknown>, fallback: string) => {
-    const fields = Object.values(result.fieldErrors ?? {}).flat().filter(Boolean).join(" ");
+    const fields = Object.values(result.fieldErrors ?? {})
+      .flat()
+      .filter(Boolean)
+      .join(" ");
     return fields || result.error || fallback;
   };
 
@@ -52,7 +55,8 @@ if (page) {
     element.toggleAttribute("data-error", error);
   };
 
-  const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement;
+  const input = (name: string) =>
+    form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement;
 
   const showCover = (url?: string) => {
     if (url) {
@@ -69,7 +73,7 @@ if (page) {
   const cleanupDraft = async (token: string) => {
     if (!token) return;
     const response = await fetch(`/api/admin/post-assets/drafts/${token}/`, { method: "DELETE" });
-    const result = await response.json() as ApiResult<unknown>;
+    const result = (await response.json()) as ApiResult<unknown>;
     if (!response.ok) throw new Error(messageFrom(result, "未保存封面清理失败。"));
   };
 
@@ -120,9 +124,11 @@ if (page) {
   });
 
   page.querySelector<HTMLElement>("[data-create-music]")?.addEventListener("click", () => {
-    void resetForm().then(() => input("title").focus()).catch((error: unknown) => {
-      setStatus(status, error instanceof Error ? error.message : "新建歌曲失败。", true);
-    });
+    void resetForm()
+      .then(() => input("title").focus())
+      .catch((error: unknown) => {
+        setStatus(status, error instanceof Error ? error.message : "新建歌曲失败。", true);
+      });
   });
 
   page.querySelector<HTMLElement>("[data-cancel-music]")?.addEventListener("click", () => {
@@ -140,10 +146,8 @@ if (page) {
     }
     const requestedGeneration = formGeneration;
     const requestedDraftToken = draftTokenInput.value;
-    const isCurrentRequest = () => (
-      requestedGeneration === formGeneration
-      && requestedDraftToken === draftTokenInput.value
-    );
+    const isCurrentRequest = () =>
+      requestedGeneration === formGeneration && requestedDraftToken === draftTokenInput.value;
     metadataButton.disabled = true;
     setStatus(metadataStatus, "正在获取歌曲信息…");
 
@@ -157,7 +161,7 @@ if (page) {
             draftToken: requestedDraftToken,
           }),
         });
-        const result = await response.json() as ApiResult<ImportedMusicMetadata>;
+        const result = (await response.json()) as ApiResult<ImportedMusicMetadata>;
         if (!response.ok || !result.data) {
           throw new Error(messageFrom(result, "歌曲信息获取失败。"));
         }
@@ -197,9 +201,10 @@ if (page) {
 
     if (edit?.dataset.editMusic) {
       const track = records.find(({ id }) => id === edit.dataset.editMusic);
-      if (track) void populate(track).catch((error: unknown) => {
-        setStatus(status, error instanceof Error ? error.message : "歌曲读取失败。", true);
-      });
+      if (track)
+        void populate(track).catch((error: unknown) => {
+          setStatus(status, error instanceof Error ? error.message : "歌曲读取失败。", true);
+        });
     }
 
     if (remove?.dataset.deleteMusic) {
@@ -208,7 +213,7 @@ if (page) {
       remove.disabled = true;
       void fetch(`/api/admin/music/${track.id}/`, { method: "DELETE" })
         .then(async (response) => {
-          const result = await response.json() as ApiResult<unknown>;
+          const result = (await response.json()) as ApiResult<unknown>;
           if (!response.ok) throw new Error(messageFrom(result, "删除歌曲失败。"));
           window.location.reload();
         })
@@ -230,16 +235,23 @@ if (page) {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ids: reordered.map((row) => row.dataset.recordId) }),
-      }).then(async (response) => {
-        const result = await response.json() as ApiResult<unknown>;
-        if (!response.ok) throw new Error(messageFrom(result, "歌曲排序失败。"));
-        const body = page.querySelector<HTMLTableSectionElement>("[data-music-rows]")!;
-        reordered.forEach((row) => body.append(row));
-      }).catch((error: unknown) => {
-        setStatus(status, error instanceof Error ? error.message : "歌曲排序失败。", true);
-      }).finally(() => {
-        move.disabled = false;
-      });
+      })
+        .then(async (response) => {
+          const result = (await response.json()) as ApiResult<unknown>;
+          if (!response.ok) throw new Error(messageFrom(result, "歌曲排序失败。"));
+          const body = page.querySelector<HTMLTableSectionElement>("[data-music-rows]");
+          if (body) {
+            for (const row of reordered) {
+              body.append(row);
+            }
+          }
+        })
+        .catch((error: unknown) => {
+          setStatus(status, error instanceof Error ? error.message : "歌曲排序失败。", true);
+        })
+        .finally(() => {
+          move.disabled = false;
+        });
     }
   });
 
@@ -255,7 +267,7 @@ if (page) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(serialize()),
       });
-      const result = await response.json() as ApiResult<unknown>;
+      const result = (await response.json()) as ApiResult<unknown>;
       if (!response.ok) throw new Error(messageFrom(result, "歌曲保存失败。"));
       await cleanupDraft(draftTokenInput.value);
       setStatus(status, "已保存，正在刷新…");

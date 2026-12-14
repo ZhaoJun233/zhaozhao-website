@@ -17,9 +17,7 @@ const requestedSlug = taxonomySlug(Astro.params.slug ?? "");
 const category = categories.find(({ slug }) => slug === requestedSlug);
 if (!category) return Astro.redirect("/404/", 302);
 const posts = sortPostEntries(
-  publishedPosts.filter(
-    ({ data }) => taxonomySlug(data.category) === category.slug,
-  ),
+  publishedPosts.filter(({ data }) => taxonomySlug(data.category) === category.slug),
 );
 ---
 

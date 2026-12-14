@@ -43,7 +43,11 @@ test("深色模式下 ClientRouter 软导航不会出现浅色闪屏", async ({ 
   await page.evaluate(() => {
     const win = window as typeof window & {
       __clientRouteProbe?: string;
-      __themeChangesDuringNav?: Array<{ source: string; theme: string | undefined; colorScheme: string }>;
+      __themeChangesDuringNav?: Array<{
+        source: string;
+        theme: string | undefined;
+        colorScheme: string;
+      }>;
     };
     win.__clientRouteProbe = "kept";
     win.__themeChangesDuringNav = [];
@@ -72,7 +76,11 @@ test("深色模式下 ClientRouter 软导航不会出现浅色闪屏", async ({ 
   const probe = await page.evaluate(() => {
     const win = window as typeof window & {
       __clientRouteProbe?: string;
-      __themeChangesDuringNav?: Array<{ source: string; theme: string | undefined; colorScheme: string }>;
+      __themeChangesDuringNav?: Array<{
+        source: string;
+        theme: string | undefined;
+        colorScheme: string;
+      }>;
     };
     return {
       clientRouteProbe: win.__clientRouteProbe,
@@ -158,7 +166,9 @@ test("后台登录页在深色模式下没有自动检测到的 WCAG A/AA 问题
   expect(results.violations).toEqual([]);
 });
 
-test("后台支持深色模式切换且页面内容与文章页没有自动检测到的 WCAG A/AA 问题", async ({ page }, testInfo) => {
+test("后台支持深色模式切换且页面内容与文章页没有自动检测到的 WCAG A/AA 问题", async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== "desktop-1440", "认证后台检查只执行一次。");
 
   await page.goto("/admin/");

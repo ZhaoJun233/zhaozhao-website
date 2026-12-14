@@ -1,6 +1,6 @@
+import { spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { spawn, spawnSync } from "node:child_process";
 
 const pidPath = resolve(".wrangler/playwright-server.pid");
 const logPath = resolve(".wrangler/playwright-server.log");
@@ -12,7 +12,9 @@ function stopRecordedServer() {
     if (process.platform === "win32") {
       spawnSync("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
     } else {
-      try { process.kill(-pid, "SIGKILL"); } catch {}
+      try {
+        process.kill(-pid, "SIGKILL");
+      } catch {}
     }
   }
   unlinkSync(pidPath);
@@ -29,7 +31,14 @@ export default async function globalSetup() {
   const log = openSync(logPath, "w");
   const server = spawn(
     process.execPath,
-    [resolve("node_modules/wrangler/bin/wrangler.js"), "dev", "--ip", "127.0.0.1", "--port", "4322"],
+    [
+      resolve("node_modules/wrangler/bin/wrangler.js"),
+      "dev",
+      "--ip",
+      "127.0.0.1",
+      "--port",
+      "4322",
+    ],
     {
       detached: true,
       stdio: ["ignore", log, log],

@@ -150,11 +150,13 @@ function initializeTableOfContents(article: HTMLElement, signal: AbortSignal): (
   const tocLinks = [...article.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")].map(
     (link) => ({ link, id: decodeURIComponent(link.hash.slice(1)) }),
   );
-  const headings = [...new Set(
-    tocLinks
-      .map(({ id }) => document.getElementById(id))
-      .filter((heading): heading is HTMLElement => heading !== null),
-  )];
+  const headings = [
+    ...new Set(
+      tocLinks
+        .map(({ id }) => document.getElementById(id))
+        .filter((heading): heading is HTMLElement => heading !== null),
+    ),
+  ];
   if (headings.length === 0) return () => undefined;
 
   let headingOffsets: Array<{ id: string; top: number }> = [];
@@ -169,9 +171,10 @@ function initializeTableOfContents(article: HTMLElement, signal: AbortSignal): (
 
   const updateActiveLink = (): void => {
     const offset = window.scrollY + window.innerHeight * 0.28;
-    const active = headingOffsets.reduce((current, heading) => (
-      heading.top <= offset ? heading : current
-    ), headingOffsets[0]!);
+    const active = headingOffsets.reduce(
+      (current, heading) => (heading.top <= offset ? heading : current),
+      headingOffsets[0]!,
+    );
     if (active.id === activeId) return;
     activeId = active.id;
 

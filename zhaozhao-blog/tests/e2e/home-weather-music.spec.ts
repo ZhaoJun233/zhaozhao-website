@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, type Page, type Route, test } from "@playwright/test";
 
 async function login(page: Page) {
   await page.goto("/admin/");
@@ -34,7 +34,10 @@ function silentWav(seconds = 60): Buffer {
 
 async function fulfillSilentAudio(route: Route): Promise<void> {
   const audio = silentWav();
-  const range = route.request().headers().range?.match(/bytes=(\d+)-(\d*)/);
+  const range = route
+    .request()
+    .headers()
+    .range?.match(/bytes=(\d+)-(\d*)/);
   if (!range) {
     await route.fulfill({
       status: 200,
@@ -94,7 +97,10 @@ test("header weather uses the visitor endpoint and stays out of compact navigati
 });
 
 test("selects and searches music from any page", async ({ page }, testInfo) => {
-  const unique = `${Date.now()}${testInfo.retry}${testInfo.project.name.replace(/\D/g, "")}`.slice(0, 18);
+  const unique = `${Date.now()}${testInfo.retry}${testInfo.project.name.replace(/\D/g, "")}`.slice(
+    0,
+    18,
+  );
   const title = `导航选曲-${unique}`;
   let trackId = "";
 
@@ -114,8 +120,9 @@ test("selects and searches music from any page", async ({ page }, testInfo) => {
   try {
     await login(page);
     await page.goto("/admin/music/");
-    await expect(page.getByText("留空时自动使用网易云在线音频；填写后优先使用自定义地址。"))
-      .toBeVisible();
+    await expect(
+      page.getByText("留空时自动使用网易云在线音频；填写后优先使用自定义地址。"),
+    ).toBeVisible();
     await expect(page.locator("[data-music-cover-input]")).toHaveCount(0);
     const create = await page.request.post("/api/admin/music/", {
       data: {
@@ -151,7 +158,9 @@ test("selects and searches music from any page", async ({ page }, testInfo) => {
     await expect(page).toHaveURL(/\/posts\/$/);
   } finally {
     if (trackId) {
-      const origin = page.url().startsWith("http") ? new URL(page.url()).origin : "http://127.0.0.1:4322";
+      const origin = page.url().startsWith("http")
+        ? new URL(page.url()).origin
+        : "http://127.0.0.1:4322";
       await page.request.delete(`/api/admin/music/${trackId}/`, { headers: { origin } });
     }
   }
@@ -162,7 +171,10 @@ test("home and navbar controls share one persistent audio player", async ({
   context,
 }, testInfo) => {
   test.setTimeout(60_000);
-  const unique = `${Date.now()}${testInfo.retry}${testInfo.project.name.replace(/\D/g, "")}`.slice(0, 18);
+  const unique = `${Date.now()}${testInfo.retry}${testInfo.project.name.replace(/\D/g, "")}`.slice(
+    0,
+    18,
+  );
   const title = `此刻选曲-${unique}`;
   let trackId = "";
   const weatherRequests: string[] = [];
@@ -226,10 +238,14 @@ test("home and navbar controls share one persistent audio player", async ({
     await expect(page.locator("#weather-music iframe")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "访客天气" })).toBeVisible();
     await expect(page.getByRole("region", { name: "233昭的今日选曲" })).toBeVisible();
-    await expect(page.locator("[data-now-time], [data-now-date], [data-now-greeting]")).toHaveCount(0);
+    await expect(page.locator("[data-now-time], [data-now-date], [data-now-greeting]")).toHaveCount(
+      0,
+    );
     await expect(page.getByText("杭州", { exact: true })).toBeVisible();
     await expect.poll(() => weatherRequests.length).toBeGreaterThan(0);
-    expect(weatherRequests.every((url) => !url.includes("lat=") && !url.includes("lon="))).toBe(true);
+    expect(weatherRequests.every((url) => !url.includes("lat=") && !url.includes("lon="))).toBe(
+      true,
+    );
     await expect(page.locator("[data-site-audio]")).toHaveCount(1);
     const navbarPlayer = page.locator("[data-header-music-player]");
     await expect(navbarPlayer).toBeVisible();
@@ -256,7 +272,8 @@ test("home and navbar controls share one persistent audio player", async ({
     await homeToggle.click();
     await expect(headerToggle).toHaveAttribute("aria-pressed", "true");
     await expect(homeToggle).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused))
+    await expect
+      .poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused))
       .toBe(false);
 
     await navbarPlayer.locator("[data-header-music-trigger]").click();
@@ -276,7 +293,8 @@ test("home and navbar controls share one persistent audio player", async ({
       element.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await expect(navbarPlayer.locator("[data-header-music-volume]")).toHaveValue("25");
-    await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.volume))
+    await expect
+      .poll(() => audio.evaluate((element: HTMLAudioElement) => element.volume))
       .toBeCloseTo(0.25);
 
     const vinyl = page.locator("[data-music-vinyl]");
@@ -285,7 +303,8 @@ test("home and navbar controls share one persistent audio player", async ({
       "src",
       "/media/profile/avatar.jpg",
     );
-    await expect.poll(() => vinyl.evaluate((element) => getComputedStyle(element).animationName))
+    await expect
+      .poll(() => vinyl.evaluate((element) => getComputedStyle(element).animationName))
       .toBe("now-spin");
 
     if (usesMobileDrawer(page)) {
@@ -301,7 +320,9 @@ test("home and navbar controls share one persistent audio player", async ({
       expect(currentLinkBox!.width).toBeGreaterThanOrEqual(44);
     }
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
     expect(overflow).toBeLessThanOrEqual(1);
 
     if (usesMobileDrawer(page)) {
@@ -317,7 +338,8 @@ test("home and navbar controls share one persistent audio player", async ({
         "data-persistence-probe",
         "same-node",
       );
-      await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused))
+      await expect
+        .poll(() => audio.evaluate((element: HTMLAudioElement) => element.paused))
         .toBe(false);
       await expect(navbarPlayer.locator("[data-header-music-title]")).toHaveText(title);
 
@@ -346,9 +368,7 @@ test("home and navbar controls share one persistent audio player", async ({
   }
 });
 
-test("Hero drawer defaults responsively and exposes an accessible toggle", async ({
-  page,
-}) => {
+test("Hero drawer defaults responsively and exposes an accessible toggle", async ({ page }) => {
   await page.goto("/");
   const toggle = page.locator("[data-weather-music-toggle]");
   const panel = page.locator("#hero-weather-music-panel");
@@ -383,25 +403,26 @@ test("Hero drawer defaults responsively and exposes an accessible toggle", async
     await expect(panel).not.toHaveAttribute("inert", "");
   }
 
-  await expect.poll(async () => ({
-    toggleBg: await toggle.evaluate((element) => getComputedStyle(element).backgroundColor),
-    panelBg: await panel.evaluate((element) => getComputedStyle(element).backgroundColor),
-    panelOverflowY: await panel.evaluate((element) => getComputedStyle(element).overflowY),
-  })).toEqual({
-    toggleBg: expect.not.stringMatching(/^rgba\(0,\s*0,\s*0,\s*0\)$/),
-    panelBg: expect.not.stringMatching(/^rgba\(0,\s*0,\s*0,\s*0\)$/),
-    panelOverflowY: "hidden",
-  });
+  await expect
+    .poll(async () => ({
+      toggleBg: await toggle.evaluate((element) => getComputedStyle(element).backgroundColor),
+      panelBg: await panel.evaluate((element) => getComputedStyle(element).backgroundColor),
+      panelOverflowY: await panel.evaluate((element) => getComputedStyle(element).overflowY),
+    }))
+    .toEqual({
+      toggleBg: expect.not.stringMatching(/^rgba\(0,\s*0,\s*0,\s*0\)$/),
+      panelBg: expect.not.stringMatching(/^rgba\(0,\s*0,\s*0,\s*0\)$/),
+      panelOverflowY: "hidden",
+    });
 
   const musicHeading = page.locator(".now-music__heading h2");
   await expect(musicHeading).toBeVisible();
-  await expect.poll(async () => musicHeading.evaluate((element) => getComputedStyle(element).textShadow))
+  await expect
+    .poll(async () => musicHeading.evaluate((element) => getComputedStyle(element).textShadow))
     .toBe("none");
 });
 
-test("stored Hero drawer preference overrides the desktop default", async ({
-  page,
-}) => {
+test("stored Hero drawer preference overrides the desktop default", async ({ page }) => {
   test.skip(usesMobileDrawer(page), "Desktop default coverage only.");
   await page.goto("/");
   const toggle = page.locator("[data-weather-music-toggle]");
@@ -463,10 +484,7 @@ test("mobile IP weather refreshes only while the Hero drawer is open and visible
   await expect.poll(() => requests.length).toBe(closedRequestCount + 1);
 });
 
-test("manual address refresh requests fresh device coordinates", async ({
-  page,
-  context,
-}) => {
+test("manual address refresh requests fresh device coordinates", async ({ page, context }) => {
   const pageErrors: Error[] = [];
   page.on("pageerror", (error) => pageErrors.push(error));
   const requests: string[] = [];
@@ -556,9 +574,7 @@ test("weather snapshot sync between hero drawer and header produces no page erro
   expect(pageErrors).toEqual([]);
 });
 
-test("weather refresh failure preserves the last successful snapshot", async ({
-  page,
-}) => {
+test("weather refresh failure preserves the last successful snapshot", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-07-18T10:00:00+08:00") });
   let requests = 0;
   await page.route("**/api/weather**", async (route) => {

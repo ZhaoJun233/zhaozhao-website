@@ -11,11 +11,7 @@ const tags = buildTaxonomyIndex(allPosts.flatMap(({ data }) => data.tags));
 const requestedSlug = taxonomySlug(Astro.params.slug ?? "");
 const tag = tags.find(({ slug }) => slug === requestedSlug);
 if (!tag) return Astro.redirect("/404/", 302);
-const posts = sortPostEntries(
-  allPosts.filter(({ data }) =>
-    data.tags.includes(tag.label),
-  ),
-);
+const posts = sortPostEntries(allPosts.filter(({ data }) => data.tags.includes(tag.label)));
 ---
 
 <BaseLayout

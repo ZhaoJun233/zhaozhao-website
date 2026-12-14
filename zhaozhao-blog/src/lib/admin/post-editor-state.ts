@@ -128,7 +128,10 @@ export class ContextActionQueue {
       }
     };
     const result = this.tail.then(run, run);
-    this.tail = result.then(() => undefined, () => undefined);
+    this.tail = result.then(
+      () => undefined,
+      () => undefined,
+    );
     return result;
   }
 

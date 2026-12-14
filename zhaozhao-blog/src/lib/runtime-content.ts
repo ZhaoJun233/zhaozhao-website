@@ -1,7 +1,7 @@
 import { basename } from "node:path";
-import { Marked, type Token } from "marked";
-import { z } from "astro/zod";
 import type { MarkdownHeading } from "astro";
+import { z } from "astro/zod";
+import { Marked, type Token } from "marked";
 import {
   aboutSchema,
   creditsSchema,
@@ -51,24 +51,26 @@ const artworkSchema = z.object({
   }),
 });
 const date = z.union([z.date(), requiredText.pipe(z.coerce.date())]);
-const postDataSchema = z.object({
-  title: requiredText,
-  description: requiredText,
-  publishedAt: date,
-  updatedAt: date.optional(),
-  draft: z.boolean().default(false),
-  tags: z.array(requiredText).min(1).max(8),
-  category: requiredText,
-  cover: optionalText,
-  coverAlt: optionalText,
-  featured: z.boolean().default(false),
-  series: optionalText,
-  canonicalUrl: httpUrl.optional(),
-}).superRefine((post, context) => {
-  if ((post.cover === undefined) !== (post.coverAlt === undefined)) {
-    context.addIssue({ code: "custom", path: ["coverAlt"], message: "封面与说明必须同时填写。" });
-  }
-});
+const postDataSchema = z
+  .object({
+    title: requiredText,
+    description: requiredText,
+    publishedAt: date,
+    updatedAt: date.optional(),
+    draft: z.boolean().default(false),
+    tags: z.array(requiredText).min(1).max(8),
+    category: requiredText,
+    cover: optionalText,
+    coverAlt: optionalText,
+    featured: z.boolean().default(false),
+    series: optionalText,
+    canonicalUrl: httpUrl.optional(),
+  })
+  .superRefine((post, context) => {
+    if ((post.cover === undefined) !== (post.coverAlt === undefined)) {
+      context.addIssue({ code: "custom", path: ["coverAlt"], message: "封面与说明必须同时填写。" });
+    }
+  });
 const projectDataSchema = z.object({
   title: requiredText,
   description: requiredText,
@@ -203,53 +205,57 @@ export async function loadRuntimeEditorial() {
 
 export async function loadRuntimePosts(): Promise<RuntimePost[]> {
   const rows = await readPosts();
-  return Promise.all(rows.map(async (row) => {
-    const body = row.body;
-    const rendered = await renderMarkdown(body);
-    const data = postDataSchema.parse({
-      title: row.title,
-      description: row.description,
-      publishedAt: new Date(row.published_at),
-      ...(row.updated_at ? { updatedAt: new Date(row.updated_at) } : {}),
-      draft: Boolean(row.draft),
-      category: row.category,
-      tags: JSON.parse(row.tags_json),
-      ...(row.cover ? { cover: row.cover } : {}),
-      ...(row.cover_alt ? { coverAlt: row.cover_alt } : {}),
-      featured: Boolean(row.featured),
-      ...(row.series ? { series: row.series } : {}),
-      ...(row.canonical_url ? { canonicalUrl: row.canonical_url } : {}),
-    });
-    return {
-      id: row.slug,
-      body,
-      ...rendered,
-      data: { ...data, coverUrl: mediaUrl(data.cover) },
-    };
-  }));
+  return Promise.all(
+    rows.map(async (row) => {
+      const body = row.body;
+      const rendered = await renderMarkdown(body);
+      const data = postDataSchema.parse({
+        title: row.title,
+        description: row.description,
+        publishedAt: new Date(row.published_at),
+        ...(row.updated_at ? { updatedAt: new Date(row.updated_at) } : {}),
+        draft: Boolean(row.draft),
+        category: row.category,
+        tags: JSON.parse(row.tags_json),
+        ...(row.cover ? { cover: row.cover } : {}),
+        ...(row.cover_alt ? { coverAlt: row.cover_alt } : {}),
+        featured: Boolean(row.featured),
+        ...(row.series ? { series: row.series } : {}),
+        ...(row.canonical_url ? { canonicalUrl: row.canonical_url } : {}),
+      });
+      return {
+        id: row.slug,
+        body,
+        ...rendered,
+        data: { ...data, coverUrl: mediaUrl(data.cover) },
+      };
+    }),
+  );
 }
 
 export async function loadRuntimeProjects(): Promise<RuntimeProject[]> {
   const rows = await readProjects();
-  return Promise.all(rows.map(async (row) => {
-    const body = row.body;
-    const rendered = await renderMarkdown(body);
-    const data = projectDataSchema.parse({
-      title: row.title,
-      description: row.description,
-      date: new Date(row.project_date),
-      status: row.status,
-      tags: JSON.parse(row.tags_json),
-      ...(row.cover ? { cover: row.cover } : {}),
-      ...(row.repository_url ? { repositoryUrl: row.repository_url } : {}),
-      ...(row.demo_url ? { demoUrl: row.demo_url } : {}),
-      featured: Boolean(row.featured),
-    });
-    return {
-      id: row.slug,
-      body,
-      ...rendered,
-      data: { ...data, coverUrl: mediaUrl(data.cover) },
-    };
-  }));
+  return Promise.all(
+    rows.map(async (row) => {
+      const body = row.body;
+      const rendered = await renderMarkdown(body);
+      const data = projectDataSchema.parse({
+        title: row.title,
+        description: row.description,
+        date: new Date(row.project_date),
+        status: row.status,
+        tags: JSON.parse(row.tags_json),
+        ...(row.cover ? { cover: row.cover } : {}),
+        ...(row.repository_url ? { repositoryUrl: row.repository_url } : {}),
+        ...(row.demo_url ? { demoUrl: row.demo_url } : {}),
+        featured: Boolean(row.featured),
+      });
+      return {
+        id: row.slug,
+        body,
+        ...rendered,
+        data: { ...data, coverUrl: mediaUrl(data.cover) },
+      };
+    }),
+  );
 }

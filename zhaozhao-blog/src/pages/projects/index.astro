@@ -3,10 +3,14 @@ import PageHeader from "../../components/layout/PageHeader.astro";
 import ProjectCard from "../../components/project/ProjectCard.astro";
 import ProjectFilters, { type ProjectStatus } from "../../components/project/ProjectFilters.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { loadRuntimeEditorial, loadRuntimeProfile, loadRuntimeProjects } from "../../lib/runtime-content";
+import {
+  loadRuntimeEditorial,
+  loadRuntimeProfile,
+  loadRuntimeProjects,
+} from "../../lib/runtime-content";
 
 const [profile, editorial] = await Promise.all([loadRuntimeProfile(), loadRuntimeEditorial()]);
-const projects = [...await loadRuntimeProjects()].sort(
+const projects = [...(await loadRuntimeProjects())].sort(
   (left, right) =>
     Number(right.data.featured) - Number(left.data.featured) ||
     right.data.date.getTime() - left.data.date.getTime() ||

@@ -17,8 +17,8 @@ export function buildSiteRedirect(
   if (canonical.protocol !== "https:") return undefined;
   const legacy = legacySiteUrl ? new URL(legacySiteUrl) : undefined;
   const isLegacyHost = legacy?.hostname === requestUrl.hostname;
-  const isCanonicalHttp = requestUrl.hostname === canonical.hostname
-    && requestUrl.protocol === "http:";
+  const isCanonicalHttp =
+    requestUrl.hostname === canonical.hostname && requestUrl.protocol === "http:";
   if (!isLegacyHost && !isCanonicalHttp) return undefined;
 
   const redirect = new URL(requestUrl);

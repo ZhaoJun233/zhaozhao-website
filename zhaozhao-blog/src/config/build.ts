@@ -1,8 +1,6 @@
 const LOCAL_SITE_URL = "http://localhost:4321";
 
-export function resolveSiteUrl(
-  environment: Record<string, string | undefined>,
-): string {
+export function resolveSiteUrl(environment: Record<string, string | undefined>): string {
   const configured = environment.PUBLIC_SITE_URL?.trim();
 
   if (environment.BUILD_MODE === "production" && !configured) {

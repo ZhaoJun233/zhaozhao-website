@@ -19,7 +19,10 @@ function sessionDigest(
   return createHmac("sha256", secret).update(token, "utf8").digest("hex");
 }
 
-export function verifyAdminPassword(candidate: string, configured = process.env.ADMIN_PASSWORD ?? ""): boolean {
+export function verifyAdminPassword(
+  candidate: string,
+  configured = process.env.ADMIN_PASSWORD ?? "",
+): boolean {
   if (!candidate || !configured) return false;
   return timingSafeEqual(comparableSecret(candidate), comparableSecret(configured));
 }
@@ -34,9 +37,9 @@ export async function createAdminSession(
   const expiresAt = new Date(now.getTime() + lifetimeMs);
   await database.batch([
     database.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").bind(now.toISOString()),
-    database.prepare(
-      "INSERT INTO admin_sessions (token_digest, created_at, expires_at) VALUES (?, ?, ?)",
-    ).bind(sessionDigest(token, secret), now.toISOString(), expiresAt.toISOString()),
+    database
+      .prepare("INSERT INTO admin_sessions (token_digest, created_at, expires_at) VALUES (?, ?, ?)")
+      .bind(sessionDigest(token, secret), now.toISOString(), expiresAt.toISOString()),
   ]);
   return { token, expiresAt };
 }
@@ -49,9 +52,11 @@ export async function authenticateAdminSession(
 ): Promise<{ expiresAt: Date } | null> {
   if (!token) return null;
   const digest = sessionDigest(token, secret);
-  const row = await database.withSession("first-primary").prepare(
-    "SELECT expires_at FROM admin_sessions WHERE token_digest = ?",
-  ).bind(digest).first<{ expires_at: string }>();
+  const row = await database
+    .withSession("first-primary")
+    .prepare("SELECT expires_at FROM admin_sessions WHERE token_digest = ?")
+    .bind(digest)
+    .first<{ expires_at: string }>();
   if (!row) return null;
   const expiresAt = new Date(row.expires_at);
   if (expiresAt.getTime() <= now.getTime()) {
@@ -67,8 +72,10 @@ export async function deleteAdminSession(
   secret?: string,
 ): Promise<void> {
   if (!token) return;
-  await database.prepare("DELETE FROM admin_sessions WHERE token_digest = ?")
-    .bind(sessionDigest(token, secret)).run();
+  await database
+    .prepare("DELETE FROM admin_sessions WHERE token_digest = ?")
+    .bind(sessionDigest(token, secret))
+    .run();
 }
 
 export function readAdminSessionToken(request: Request): string | undefined {

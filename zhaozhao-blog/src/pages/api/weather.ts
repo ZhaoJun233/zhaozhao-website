@@ -1,5 +1,5 @@
-import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
+import type { APIRoute } from "astro";
 import {
   fetchAmapIpLocation,
   fetchAmapReverseGeocode,
@@ -37,7 +37,7 @@ const ipLocationResponseHeaders = { "cache-control": "public, max-age=21600" };
 type LocationSource = "precise" | "amap-ip" | "cloudflare" | "fallback";
 
 function requestLocation(request: Request): CloudflareLocation {
-  return ((request as Request & { cf?: CloudflareLocation }).cf ?? {});
+  return (request as Request & { cf?: CloudflareLocation }).cf ?? {};
 }
 
 function cacheRequest(latitude: number, longitude: number, source: LocationSource): Request {
@@ -59,8 +59,9 @@ function weatherCache(): WeatherCache {
 }
 
 function runtimeAmapKey(): string | undefined {
-  const value = (env as Cloudflare.Env & { AMAP_WEB_SERVICE_KEY?: string })
-    .AMAP_WEB_SERVICE_KEY?.trim();
+  const value = (
+    env as Cloudflare.Env & { AMAP_WEB_SERVICE_KEY?: string }
+  ).AMAP_WEB_SERVICE_KEY?.trim();
   return value || undefined;
 }
 
@@ -113,7 +114,7 @@ async function resolveAmapIpLocation(
     const key = await hashedIpCacheRequest(ip);
     const cached = await cache.match(key);
     if (cached) {
-      const value = await cached.json() as { latitude: number; longitude: number; area: string };
+      const value = (await cached.json()) as { latitude: number; longitude: number; area: string };
       return {
         ...normalizeCoordinates(value.latitude, value.longitude),
         area: value.area.trim() || fallback.area,
@@ -152,16 +153,16 @@ async function resolvePreciseArea(
 ): Promise<string> {
   if (amapKey) {
     try {
-      return await resolveCachedArea(latitude, longitude, "amap", cache, () => (
-        fetchAmapReverseGeocode({ latitude, longitude, key: amapKey, fetcher })
-      ));
+      return await resolveCachedArea(latitude, longitude, "amap", cache, () =>
+        fetchAmapReverseGeocode({ latitude, longitude, key: amapKey, fetcher }),
+      );
     } catch {
       // Fall through to the existing keyless provider when Amap is unavailable.
     }
   }
-  return resolveCachedArea(latitude, longitude, "bigdatacloud", cache, () => (
-    fetchReverseGeocode({ latitude, longitude, fetcher })
-  ));
+  return resolveCachedArea(latitude, longitude, "bigdatacloud", cache, () =>
+    fetchReverseGeocode({ latitude, longitude, fetcher }),
+  );
 }
 
 export function createWeatherRoute({
@@ -206,15 +207,21 @@ export function createWeatherRoute({
       return response;
     } catch (error) {
       if (error instanceof WeatherCoordinateError) {
-        return Response.json({ error: error.message }, {
-          status: 400,
-          headers: { "cache-control": "no-store" },
-        });
+        return Response.json(
+          { error: error.message },
+          {
+            status: 400,
+            headers: { "cache-control": "no-store" },
+          },
+        );
       }
-      return Response.json({ error: "天气暂时藏进云里了。" }, {
-        status: 503,
-        headers: { "cache-control": "no-store" },
-      });
+      return Response.json(
+        { error: "天气暂时藏进云里了。" },
+        {
+          status: 503,
+          headers: { "cache-control": "no-store" },
+        },
+      );
     }
   };
 }

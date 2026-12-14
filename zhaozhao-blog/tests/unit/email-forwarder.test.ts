@@ -91,7 +91,9 @@ describe("email-forwarder", () => {
           FORWARD_DESTINATIONS: "primary@example.com, backup@example.org",
         },
       ),
-    ).rejects.toThrow(/primary@example\.com \(Address rejected\); backup@example\.org \(Quota exceeded\)/);
+    ).rejects.toThrow(
+      /primary@example\.com \(Address rejected\); backup@example\.org \(Quota exceeded\)/,
+    );
     expect(forward).toHaveBeenCalledTimes(2);
   });
 });

@@ -142,8 +142,11 @@ export function weatherCondition(code: number): string {
 function amapText(value: unknown): string {
   if (typeof value === "string") return value.trim();
   if (Array.isArray(value)) {
-    return value.find((item): item is string => typeof item === "string" && item.trim() !== "")
-      ?.trim() ?? "";
+    return (
+      value
+        .find((item): item is string => typeof item === "string" && item.trim() !== "")
+        ?.trim() ?? ""
+    );
   }
   return "";
 }
@@ -157,8 +160,8 @@ function requiredAmapKey(key: string): string {
 function rectangleCenter(rectangle: string): { latitude: number; longitude: number } {
   const corners = rectangle.split(";").map((corner) => corner.split(",").map(Number));
   if (
-    corners.length !== 2
-    || corners.some((corner) => corner.length !== 2 || corner.some((value) => !Number.isFinite(value)))
+    corners.length !== 2 ||
+    corners.some((corner) => corner.length !== 2 || corner.some((value) => !Number.isFinite(value)))
   ) {
     throw new Error("Amap IP rectangle is invalid.");
   }

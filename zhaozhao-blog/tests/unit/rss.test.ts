@@ -9,6 +9,6 @@ describe("browser-friendly RSS feed", () => {
 
     expect(route).toContain('stylesheet: "/rss-feed.xsl"');
     expect(existsSync(stylesheet)).toBe(true);
-    expect(readFileSync(stylesheet, "utf8")).toContain("xsl:for-each select=\"item\"");
+    expect(readFileSync(stylesheet, "utf8")).toContain('xsl:for-each select="item"');
   });
 });

@@ -7,13 +7,17 @@ import {
 
 describe("Markdown article import", () => {
   it("finds relative Markdown images in source order", () => {
-    expect(findRelativeMarkdownImages([
-      "![本地](./images/local.png)",
-      "![另一个](../shared/cover.webp)",
-      "![重复](./images/local.png)",
-      "![本站](/media/uploads/2026/07/a.webp)",
-      "![外部](https://images.example/a.webp)",
-    ].join("\n"))).toEqual(["./images/local.png", "../shared/cover.webp"]);
+    expect(
+      findRelativeMarkdownImages(
+        [
+          "![本地](./images/local.png)",
+          "![另一个](../shared/cover.webp)",
+          "![重复](./images/local.png)",
+          "![本站](/media/uploads/2026/07/a.webp)",
+          "![外部](https://images.example/a.webp)",
+        ].join("\n"),
+      ),
+    ).toEqual(["./images/local.png", "../shared/cover.webp"]);
   });
 
   it("builds an editor preview without creating a post", () => {
@@ -38,7 +42,9 @@ tags:
   });
 
   it("maps standard frontmatter and defaults a new import to draft", () => {
-    const post = parseMarkdownPostImport("my-first-post.md", `---
+    const post = parseMarkdownPostImport(
+      "my-first-post.md",
+      `---
 title: 第一篇导入文章
 description: 从 Markdown 文件导入的文章摘要。
 publishedAt: 2026-07-16
@@ -49,7 +55,8 @@ tags:
 ---
 
 这里是正文。
-`);
+`,
+    );
 
     expect(post).toMatchObject({
       slug: "my-first-post",
@@ -64,7 +71,9 @@ tags:
   });
 
   it("supports common aliases and comma-separated tags", () => {
-    const post = parseMarkdownPostImport("ignored.markdown", `---
+    const post = parseMarkdownPostImport(
+      "ignored.markdown",
+      `---
 slug: imported-aliases
 title: 字段别名
 description: 兼容常见 Markdown frontmatter。
@@ -76,7 +85,8 @@ draft: false
 canonical: https://example.com/imported-aliases
 ---
 正文内容。
-`);
+`,
+    );
 
     expect(post).toMatchObject({
       slug: "imported-aliases",
@@ -88,9 +98,11 @@ canonical: https://example.com/imported-aliases
   });
 
   it("rejects unsupported files and oversized Markdown", () => {
-    expect(() => parseMarkdownPostImport("post.txt", "plain text"))
-      .toThrow("只支持 .md 或 .markdown 文件");
-    expect(() => parseMarkdownPostImport("post.md", "x".repeat(2 * 1024 * 1024 + 1)))
-      .toThrow("不能超过 2 MiB");
+    expect(() => parseMarkdownPostImport("post.txt", "plain text")).toThrow(
+      "只支持 .md 或 .markdown 文件",
+    );
+    expect(() => parseMarkdownPostImport("post.md", "x".repeat(2 * 1024 * 1024 + 1))).toThrow(
+      "不能超过 2 MiB",
+    );
   });
 });

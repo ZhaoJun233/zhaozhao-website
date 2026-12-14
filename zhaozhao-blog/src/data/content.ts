@@ -14,12 +14,16 @@ const httpUrl = z.url({ protocol: /^https?$/ });
 const action = z.object({ label: text, href: internalHref });
 
 export const navigationSchema = z.object({
-  items: z.array(action).min(1).max(12).superRefine((items, context) => {
-    const hrefs = items.map(({ href }) => href);
-    if (new Set(hrefs).size !== hrefs.length) {
-      context.addIssue({ code: "custom", message: "导航链接不能重复。" });
-    }
-  }),
+  items: z
+    .array(action)
+    .min(1)
+    .max(12)
+    .superRefine((items, context) => {
+      const hrefs = items.map(({ href }) => href);
+      if (new Set(hrefs).size !== hrefs.length) {
+        context.addIssue({ code: "custom", message: "导航链接不能重复。" });
+      }
+    }),
   mobile: z.object({ kicker: text, title: text, searchLabel: text, note: text }),
   footer: z.object({
     navigationLabel: text,
@@ -80,7 +84,10 @@ export const aboutSchema = z.object({
     eyebrow: text,
     title: text,
     description: text,
-    items: z.array(z.object({ title: text, description: text })).min(1).max(12),
+    items: z
+      .array(z.object({ title: text, description: text }))
+      .min(1)
+      .max(12),
   }),
   workbench: z.object({
     eyebrow: text,
@@ -92,14 +99,18 @@ export const aboutSchema = z.object({
     eyebrow: text,
     title: text,
     description: text,
-    entries: z.array(z.object({
-      date: text.regex(
-        /^\d{4}-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?$/,
-        "时间必须使用 YYYY-MM 或 YYYY-MM-DD 格式。",
-      ),
-      title: text,
-      description: text,
-    })).max(30),
+    entries: z
+      .array(
+        z.object({
+          date: text.regex(
+            /^\d{4}-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?$/,
+            "时间必须使用 YYYY-MM 或 YYYY-MM-DD 格式。",
+          ),
+          title: text,
+          description: text,
+        }),
+      )
+      .max(30),
   }),
 });
 
@@ -112,12 +123,16 @@ export const friendsSchema = z.object({
   emptyTitle: text,
   emptyDescription: text,
   invitation: z.object({ eyebrow: text, title: text, description: text, actionLabel: text }),
-  links: z.array(z.object({
-    name: text,
-    url: httpUrl,
-    description: text,
-    interests: z.array(text).min(1).max(8),
-  })).max(100),
+  links: z
+    .array(
+      z.object({
+        name: text,
+        url: httpUrl,
+        description: text,
+        interests: z.array(text).min(1).max(8),
+      }),
+    )
+    .max(100),
 });
 
 export const guestbookSchema = z.object({
@@ -169,7 +184,10 @@ export const creditsSchema = z.object({
     eyebrow: text,
     heading: text,
     linkLabel: text,
-    items: z.array(z.object({ name: text, role: text, license: text, url: httpUrl })).min(1).max(30),
+    items: z
+      .array(z.object({ name: text, role: text, license: text, url: httpUrl }))
+      .min(1)
+      .max(30),
   }),
 });
 

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
 import { ADMIN_SESSION_COOKIE, createAdminSession } from "../../src/lib/admin/auth";
 import { postMediaInputSchema } from "../../src/lib/admin/schemas";
 import { storeAdminMedia } from "../../src/lib/cloudflare/media";
@@ -7,6 +7,9 @@ import { backfillPostMedia } from "../../src/lib/cloudflare/post-media";
 import {
   AdminConflictError,
   AdminNotFoundError,
+  type BlogBackupV1,
+  type BlogBackupV2,
+  type BlogBackupV3,
   createCategory,
   createFriend,
   createPost,
@@ -29,9 +32,6 @@ import {
   updateFriend,
   updatePostWithMedia,
   updateSetting,
-  type BlogBackupV1,
-  type BlogBackupV2,
-  type BlogBackupV3,
 } from "../../src/lib/database/admin-repository";
 import {
   beginMediaUpload,
@@ -43,13 +43,10 @@ import {
   queueDraftCleanup,
   syncPostAssetLinks,
 } from "../../src/lib/database/media-repository";
-import {
-  createMusicTrack,
-  listMusicTracks,
-} from "../../src/lib/database/music-repository";
-import { POST as createPostRoute } from "../../src/pages/api/admin/posts/index";
-import { PUT as updatePostRoute } from "../../src/pages/api/admin/posts/[id]";
+import { createMusicTrack, listMusicTracks } from "../../src/lib/database/music-repository";
 import { POST as importBlogRoute } from "../../src/pages/api/admin/import";
+import { PUT as updatePostRoute } from "../../src/pages/api/admin/posts/[id]";
+import { POST as createPostRoute } from "../../src/pages/api/admin/posts/index";
 
 const draftToken = "11111111-1111-4111-8111-111111111111";
 
@@ -122,20 +119,19 @@ async function insertBackupAssets(postId: string, count: number, prefix: string)
   const statements: D1PreparedStatement[] = [];
   for (let offset = 0; offset < assets.length; offset += 25) {
     const chunk = assets.slice(offset, offset + 25);
-    statements.push(env.DB.prepare(
-      `INSERT INTO media_assets
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO media_assets
        (id, kv_key, original_name, content_type, size_bytes, state, draft_token, created_at)
        VALUES ${chunk.map(() => "(?, ?, ?, 'image/png', 4, 'ready', NULL, ?)").join(", ")}`,
-    ).bind(...chunk.flatMap((asset) => [asset.id, asset.key, asset.name, timestamp])));
-    statements.push(env.DB.prepare(
-      `INSERT INTO post_asset_links (post_id, asset_id, usage, sort_order, created_at)
+      ).bind(...chunk.flatMap((asset) => [asset.id, asset.key, asset.name, timestamp])),
+    );
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO post_asset_links (post_id, asset_id, usage, sort_order, created_at)
        VALUES ${chunk.map(() => "(?, ?, 'library', ?, ?)").join(", ")}`,
-    ).bind(...chunk.flatMap((asset, index) => [
-      postId,
-      asset.id,
-      offset + index,
-      timestamp,
-    ])));
+      ).bind(...chunk.flatMap((asset, index) => [postId, asset.id, offset + index, timestamp])),
+    );
   }
   await env.DB.batch(statements);
 }
@@ -166,7 +162,9 @@ describe("D1 administrator repository", () => {
     });
 
     expect(renamed.slug).toBe("工程");
-    expect((await listPosts(env.DB)).filter(({ category }) => category === "工程")).not.toHaveLength(0);
+    expect(
+      (await listPosts(env.DB)).filter(({ category }) => category === "工程"),
+    ).not.toHaveLength(0);
     await expect(deleteCategory(env.DB, category.id)).rejects.toBeInstanceOf(AdminConflictError);
 
     const unused = await createCategory(env.DB, { name: "随想", enabled: false });
@@ -235,15 +233,19 @@ describe("D1 administrator repository", () => {
     });
     await markMediaReady(env.DB, asset.id);
 
-    const created = await createPostWithMedia(env.DB, {
-      ...postInput("post-create-with-media"),
-      cover: "/static/ignored-cover.png",
-      coverAlt: "文章封面",
-    }, {
-      draftToken,
-      coverAssetId: asset.id,
-      retainedAssetIds: [asset.id],
-    });
+    const created = await createPostWithMedia(
+      env.DB,
+      {
+        ...postInput("post-create-with-media"),
+        cover: "/static/ignored-cover.png",
+        coverAlt: "文章封面",
+      },
+      {
+        draftToken,
+        coverAssetId: asset.id,
+        retainedAssetIds: [asset.id],
+      },
+    );
 
     expect(created.cover).toBe(`/media/${asset.key}/`);
     expect(await listPostAssets(env.DB, created.id)).toEqual([
@@ -262,16 +264,21 @@ describe("D1 administrator repository", () => {
     });
     await markMediaReady(env.DB, asset.id);
 
-    const updated = await updatePostWithMedia(env.DB, post.id, {
-      ...post,
-      body: `![正文图片](/media/${asset.key})`,
-      cover: "/static/ignored-cover.png",
-      coverAlt: "文章封面",
-    }, {
-      draftToken,
-      coverAssetId: asset.id,
-      retainedAssetIds: [asset.id],
-    });
+    const updated = await updatePostWithMedia(
+      env.DB,
+      post.id,
+      {
+        ...post,
+        body: `![正文图片](/media/${asset.key})`,
+        cover: "/static/ignored-cover.png",
+        coverAlt: "文章封面",
+      },
+      {
+        draftToken,
+        coverAssetId: asset.id,
+        retainedAssetIds: [asset.id],
+      },
+    );
 
     expect(updated.cover).toBe(`/media/${asset.key}/`);
     expect(await listPostAssets(env.DB, post.id)).toEqual([
@@ -292,19 +299,25 @@ describe("D1 administrator repository", () => {
     });
     await markMediaReady(env.DB, asset.id);
 
-    await expect(createPostWithMedia(env.DB, postInput("post-invalid-draft"), {
-      draftToken: "22222222-2222-4222-8222-222222222222",
-      retainedAssetIds: [asset.id],
-    })).rejects.toBeInstanceOf(AdminConflictError);
+    await expect(
+      createPostWithMedia(env.DB, postInput("post-invalid-draft"), {
+        draftToken: "22222222-2222-4222-8222-222222222222",
+        retainedAssetIds: [asset.id],
+      }),
+    ).rejects.toBeInstanceOf(AdminConflictError);
     expect((await listPosts(env.DB)).some(({ slug }) => slug === "post-invalid-draft")).toBe(false);
   });
 
   it("keeps unmanaged cover fields when no managed cover is selected", async () => {
-    const created = await createPostWithMedia(env.DB, {
-      ...postInput("post-static-cover"),
-      cover: "https://images.example/static-cover.png",
-      coverAlt: "外部封面",
-    }, { retainedAssetIds: [] });
+    const created = await createPostWithMedia(
+      env.DB,
+      {
+        ...postInput("post-static-cover"),
+        cover: "https://images.example/static-cover.png",
+        coverAlt: "外部封面",
+      },
+      { retainedAssetIds: [] },
+    );
 
     expect(created).toMatchObject({
       cover: "https://images.example/static-cover.png",
@@ -314,9 +327,11 @@ describe("D1 administrator repository", () => {
   });
 
   it("does not insert a post when a requested asset is missing", async () => {
-    await expect(createPostWithMedia(env.DB, postInput("post-missing-asset"), {
-      retainedAssetIds: ["33333333-3333-4333-8333-333333333333"],
-    })).rejects.toBeInstanceOf(AdminNotFoundError);
+    await expect(
+      createPostWithMedia(env.DB, postInput("post-missing-asset"), {
+        retainedAssetIds: ["33333333-3333-4333-8333-333333333333"],
+      }),
+    ).rejects.toBeInstanceOf(AdminNotFoundError);
 
     expect((await listPosts(env.DB)).some(({ slug }) => slug === "post-missing-asset")).toBe(false);
   });
@@ -334,10 +349,17 @@ describe("D1 administrator repository", () => {
       await env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(post.id).run();
     });
 
-    await expect(updatePostWithMedia(racingDatabase, post.id, {
-      ...post,
-      title: "不应保存的标题",
-    }, { retainedAssetIds: [asset.id] })).rejects.toBeInstanceOf(AdminNotFoundError);
+    await expect(
+      updatePostWithMedia(
+        racingDatabase,
+        post.id,
+        {
+          ...post,
+          title: "不应保存的标题",
+        },
+        { retainedAssetIds: [asset.id] },
+      ),
+    ).rejects.toBeInstanceOf(AdminNotFoundError);
     await expect(getPost(env.DB, post.id)).rejects.toBeInstanceOf(AdminNotFoundError);
   });
 
@@ -367,20 +389,29 @@ describe("D1 administrator repository", () => {
       const racingDatabase = databaseWithBeforeBatch(async () => {
         if (race === "state") {
           await env.DB.prepare("UPDATE media_assets SET state = 'pending_delete' WHERE id = ?")
-            .bind(replacement.id).run();
+            .bind(replacement.id)
+            .run();
         } else {
           await env.DB.prepare("UPDATE media_assets SET draft_token = ? WHERE id = ?")
-            .bind("22222222-2222-4222-8222-222222222222", replacement.id).run();
+            .bind("22222222-2222-4222-8222-222222222222", replacement.id)
+            .run();
         }
       });
 
-      await expect(updatePostWithMedia(racingDatabase, post.id, {
-        ...post,
-        title: "不应保存的标题",
-      }, {
-        draftToken,
-        retainedAssetIds: [replacement.id],
-      })).rejects.toBeInstanceOf(AdminConflictError);
+      await expect(
+        updatePostWithMedia(
+          racingDatabase,
+          post.id,
+          {
+            ...post,
+            title: "不应保存的标题",
+          },
+          {
+            draftToken,
+            retainedAssetIds: [replacement.id],
+          },
+        ),
+      ).rejects.toBeInstanceOf(AdminConflictError);
 
       expect(await getPost(env.DB, post.id)).toMatchObject({ title: post.title });
       expect((await listPostAssets(env.DB, post.id)).map(({ id }) => id)).toEqual([current.id]);
@@ -413,9 +444,14 @@ describe("D1 administrator repository", () => {
       inlineKeys: [],
     });
 
-    await updatePostWithMedia(env.DB, first.id, { ...first, title: "已移除旧图片" }, {
-      retainedAssetIds: [],
-    });
+    await updatePostWithMedia(
+      env.DB,
+      first.id,
+      { ...first, title: "已移除旧图片" },
+      {
+        retainedAssetIds: [],
+      },
+    );
 
     expect(await listPostAssets(env.DB, first.id)).toEqual([]);
     expect((await listPostAssets(env.DB, second.id)).map(({ id }) => id)).toEqual([shared.id]);
@@ -423,11 +459,14 @@ describe("D1 administrator repository", () => {
 
   it("accepts 100 retained asset ids and rejects 101", () => {
     const assetId = "44444444-4444-4444-8444-444444444444";
-    expect(postMediaInputSchema.parse({
-      retainedAssetIds: Array(100).fill(assetId),
-    }).retainedAssetIds).toHaveLength(100);
-    expect(() => postMediaInputSchema.parse({ retainedAssetIds: Array(101).fill(assetId) }))
-      .toThrow();
+    expect(
+      postMediaInputSchema.parse({
+        retainedAssetIds: Array(100).fill(assetId),
+      }).retainedAssetIds,
+    ).toHaveLength(100);
+    expect(() =>
+      postMediaInputSchema.parse({ retainedAssetIds: Array(101).fill(assetId) }),
+    ).toThrow();
   });
 
   it("updates an article without images through the media-aware save path", async () => {
@@ -437,10 +476,15 @@ describe("D1 administrator repository", () => {
       coverAlt: "外部封面",
     });
 
-    const updated = await updatePostWithMedia(env.DB, post.id, {
-      ...post,
-      title: "无图片更新",
-    }, { retainedAssetIds: [] });
+    const updated = await updatePostWithMedia(
+      env.DB,
+      post.id,
+      {
+        ...post,
+        title: "无图片更新",
+      },
+      { retainedAssetIds: [] },
+    );
 
     expect(updated).toMatchObject({
       title: "无图片更新",
@@ -536,10 +580,12 @@ describe("D1 administrator repository", () => {
       contentType: "image/png",
       sizeBytes: 12,
     });
-    expect(backup.postAssetLinks).toEqual(expect.arrayContaining([
-      { postId: post.id, kvKey: asset.key, usage: "library", sortOrder: 0 },
-      { postId: post.id, kvKey: asset.key, usage: "inline", sortOrder: 0 },
-    ]));
+    expect(backup.postAssetLinks).toEqual(
+      expect.arrayContaining([
+        { postId: post.id, kvKey: asset.key, usage: "library", sortOrder: 0 },
+        { postId: post.id, kvKey: asset.key, usage: "inline", sortOrder: 0 },
+      ]),
+    );
     expect(JSON.stringify(backup)).not.toContain("objectBytes");
   });
 
@@ -563,19 +609,23 @@ describe("D1 administrator repository", () => {
     const backup = await exportBlogData(env.DB);
     expect(backup.schemaVersion).toBe(3);
     if (backup.schemaVersion !== 3) throw new Error("Expected schema version 3.");
-    expect(backup.musicTracks).toContainEqual(expect.objectContaining({
-      neteaseSongId: "505",
-      coverAssetId: cover.id,
-    }));
+    expect(backup.musicTracks).toContainEqual(
+      expect.objectContaining({
+        neteaseSongId: "505",
+        coverAssetId: cover.id,
+      }),
+    );
     expect(backup.mediaAssets).toContainEqual(expect.objectContaining({ kvKey: cover.key }));
 
     await env.DB.prepare("DELETE FROM music_tracks").run();
     await importBlogData(env.DB, backup);
 
-    expect(await listMusicTracks(env.DB)).toContainEqual(expect.objectContaining({
-      neteaseSongId: "505",
-      coverUrl: "/media/uploads/2026/07/backup-music.png/",
-    }));
+    expect(await listMusicTracks(env.DB)).toContainEqual(
+      expect.objectContaining({
+        neteaseSongId: "505",
+        coverUrl: "/media/uploads/2026/07/backup-music.png/",
+      }),
+    );
   });
 
   it.each([
@@ -617,9 +667,11 @@ describe("D1 administrator repository", () => {
     mutate(damaged);
 
     await expect(importBlogData(env.DB, damaged)).rejects.toMatchObject({ name: "ZodError" });
-    expect(await listMusicTracks(env.DB)).toContainEqual(expect.objectContaining({
-      neteaseSongId: "606",
-    }));
+    expect(await listMusicTracks(env.DB)).toContainEqual(
+      expect.objectContaining({
+        neteaseSongId: "606",
+      }),
+    );
   });
 
   it("continues to accept schema version 1 backups", async () => {
@@ -628,9 +680,14 @@ describe("D1 administrator repository", () => {
     const versionOne = toVersionOne(current);
     const originalTitles = versionOne.posts.map(({ title }) => title);
     const post = versionOne.posts[0]!;
-    await updatePostWithMedia(env.DB, post.id, { ...post, title: "临时标题" }, {
-      retainedAssetIds: [],
-    });
+    await updatePostWithMedia(
+      env.DB,
+      post.id,
+      { ...post, title: "临时标题" },
+      {
+        retainedAssetIds: [],
+      },
+    );
     await createMusicTrack(env.DB, {
       title: "旧版导入前的临时歌曲",
       artist: "测试歌手",
@@ -684,8 +741,9 @@ describe("D1 administrator repository", () => {
       inlineKeys: [],
     });
     await env.DB.batch([
-      env.DB.prepare("UPDATE media_assets SET state = 'pending_delete' WHERE id = ?")
-        .bind(restored.id),
+      env.DB.prepare("UPDATE media_assets SET state = 'pending_delete' WHERE id = ?").bind(
+        restored.id,
+      ),
       env.DB.prepare(
         `INSERT INTO media_cleanup_jobs (asset_id, kv_key, reason, queued_at)
          VALUES (?, ?, 'manual_remove', ?)`,
@@ -694,8 +752,9 @@ describe("D1 administrator repository", () => {
 
     await importBlogData(env.DB, backup);
 
-    expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-      .bind(restored.id).first()).toEqual({ state: "ready" });
+    expect(
+      await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?").bind(restored.id).first(),
+    ).toEqual({ state: "ready" });
     expect((await listPostAssets(env.DB, post.id))[0]).toMatchObject({
       key: restored.key,
       usages: ["inline", "library"],
@@ -726,7 +785,11 @@ describe("D1 administrator repository", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ data: { imported: true } });
-    for (let page = 0; page < 10 && (await listPostAssets(env.DB, post.id)).length === 0; page += 1) {
+    for (
+      let page = 0;
+      page < 10 && (await listPostAssets(env.DB, post.id)).length === 0;
+      page += 1
+    ) {
       await backfillPostMedia(env.DB, env.MEDIA, { batchSize: 3 });
     }
     expect((await listPostAssets(env.DB, post.id))[0]).toMatchObject({
@@ -736,23 +799,37 @@ describe("D1 administrator repository", () => {
   });
 
   it.each([
-    { label: "missing mediaAssets", mutate: (backup: Record<string, unknown>) => {
-      delete backup.mediaAssets;
-    } },
-    { label: "null postAssetLinks", mutate: (backup: Record<string, unknown>) => {
-      backup.postAssetLinks = null;
-    } },
-    { label: "damaged media element", mutate: (backup: Record<string, unknown>) => {
-      backup.mediaAssets = [{ kvKey: 42, originalName: "broken", contentType: "image/png" }];
-    } },
-    { label: "damaged link element", mutate: (backup: Record<string, unknown>) => {
-      backup.postAssetLinks = [{
-        postId: "post",
-        kvKey: "uploads/2026/07/broken.png",
-        usage: "thumbnail",
-        sortOrder: -1,
-      }];
-    } },
+    {
+      label: "missing mediaAssets",
+      mutate: (backup: Record<string, unknown>) => {
+        delete backup.mediaAssets;
+      },
+    },
+    {
+      label: "null postAssetLinks",
+      mutate: (backup: Record<string, unknown>) => {
+        backup.postAssetLinks = null;
+      },
+    },
+    {
+      label: "damaged media element",
+      mutate: (backup: Record<string, unknown>) => {
+        backup.mediaAssets = [{ kvKey: 42, originalName: "broken", contentType: "image/png" }];
+      },
+    },
+    {
+      label: "damaged link element",
+      mutate: (backup: Record<string, unknown>) => {
+        backup.postAssetLinks = [
+          {
+            postId: "post",
+            kvKey: "uploads/2026/07/broken.png",
+            usage: "thumbnail",
+            sortOrder: -1,
+          },
+        ];
+      },
+    },
   ])("rejects $label in schema version 2 before database access", async ({ mutate }) => {
     const exported = await exportBlogData(env.DB);
     if (exported.schemaVersion !== 3) throw new Error("Expected schema version 3.");
@@ -774,8 +851,9 @@ describe("D1 administrator repository", () => {
       },
     } as unknown as D1Database;
 
-    await expect(importBlogData(inaccessibleDatabase, damaged as never))
-      .rejects.toMatchObject({ name: "ZodError" });
+    await expect(importBlogData(inaccessibleDatabase, damaged as never)).rejects.toMatchObject({
+      name: "ZodError",
+    });
     expect(databaseOperations).toBe(0);
   });
 
@@ -801,21 +879,29 @@ describe("D1 administrator repository", () => {
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ error: "提交内容未通过校验。" });
     expect(await listPosts(env.DB)).toEqual(originalPosts);
-    expect(await listMediaCleanupJobs(env.DB)).toContainEqual(expect.objectContaining({
-      asset_id: pending.id,
-      kv_key: pending.key,
-      reason: "upload_failed",
-    }));
+    expect(await listMediaCleanupJobs(env.DB)).toContainEqual(
+      expect.objectContaining({
+        asset_id: pending.id,
+        kv_key: pending.key,
+        reason: "upload_failed",
+      }),
+    );
     expect(await env.MEDIA.get(pending.key, "arrayBuffer")).not.toBeNull();
   });
 
   it.each([
-    { label: "missing messages", mutate: (backup: Record<string, unknown>) => {
-      delete backup.messages;
-    } },
-    { label: "null settings", mutate: (backup: Record<string, unknown>) => {
-      backup.settings = null;
-    } },
+    {
+      label: "missing messages",
+      mutate: (backup: Record<string, unknown>) => {
+        delete backup.messages;
+      },
+    },
+    {
+      label: "null settings",
+      mutate: (backup: Record<string, unknown>) => {
+        backup.settings = null;
+      },
+    },
   ])("rejects $label in v2 without changing any backup content", async ({ mutate }) => {
     const exported = await exportBlogData(env.DB);
     if (exported.schemaVersion !== 3) throw new Error("Expected schema version 3.");
@@ -823,8 +909,9 @@ describe("D1 administrator repository", () => {
     const damaged = structuredClone(before) as unknown as Record<string, unknown>;
     mutate(damaged);
 
-    await expect(importBlogData(env.DB, damaged as never))
-      .rejects.toMatchObject({ name: "ZodError" });
+    await expect(importBlogData(env.DB, damaged as never)).rejects.toMatchObject({
+      name: "ZodError",
+    });
 
     const after = await exportBlogData(env.DB);
     if (after.schemaVersion !== 3) throw new Error("Expected schema version 3.");
@@ -938,17 +1025,21 @@ describe("D1 administrator repository", () => {
     const backup = await exportBlogData(env.DB);
     await env.DB.prepare("DELETE FROM post_asset_links WHERE asset_id = ?").bind(asset.id).run();
     await env.DB.prepare("UPDATE media_assets SET draft_token = ? WHERE id = ?")
-      .bind(draftToken, asset.id).run();
+      .bind(draftToken, asset.id)
+      .run();
     await queueDraftCleanup(env.DB, draftToken, "draft_cancelled");
     const [claim] = await claimMediaCleanupJobs(env.DB, 1, new Date("2026-07-17T01:00:00.000Z"));
 
     await expect(importBlogData(env.DB, backup)).rejects.toThrow();
-    expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-      .bind(asset.id).first()).toEqual({ state: "pending_delete" });
-    expect(await listMediaCleanupJobs(env.DB)).toContainEqual(expect.objectContaining({
-      asset_id: asset.id,
-      claim_token: claim!.claim_token,
-    }));
+    expect(
+      await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?").bind(asset.id).first(),
+    ).toEqual({ state: "pending_delete" });
+    expect(await listMediaCleanupJobs(env.DB)).toContainEqual(
+      expect.objectContaining({
+        asset_id: asset.id,
+        claim_token: claim!.claim_token,
+      }),
+    );
   });
 
   it("round-trips more than eighty linked images within the import statement budget", async () => {
@@ -983,16 +1074,20 @@ describe("D1 administrator repository", () => {
         `INSERT INTO media_assets
          (id, kv_key, original_name, content_type, size_bytes, state, draft_token, created_at)
          VALUES (?, ?, 'concurrent.png', 'image/png', 4, 'ready', NULL, ?)`,
-      ).bind(concurrent.id, concurrent.key, "2026-07-17T00:00:00.000Z").run();
+      )
+        .bind(concurrent.id, concurrent.key, "2026-07-17T00:00:00.000Z")
+        .run();
     });
 
     await importBlogData(database, backup);
 
     expect(batchSizes).toHaveLength(1);
-    expect(await listMediaCleanupJobs(env.DB)).toContainEqual(expect.objectContaining({
-      asset_id: concurrent.id,
-      kv_key: concurrent.key,
-      reason: "backup_restore",
-    }));
+    expect(await listMediaCleanupJobs(env.DB)).toContainEqual(
+      expect.objectContaining({
+        asset_id: concurrent.id,
+        kv_key: concurrent.key,
+        reason: "backup_restore",
+      }),
+    );
   });
 });

@@ -7,10 +7,16 @@ import { getDatabase } from "../../lib/cloudflare/bindings";
 import { listMusicTracks } from "../../lib/database/music-repository";
 
 const settings = [
-  ["profile", "个人资料"], ["navigation", "导航与页脚"], ["homepage", "首页"],
+  ["profile", "个人资料"],
+  ["navigation", "导航与页脚"],
+  ["homepage", "首页"],
   ["now_page", "首页天气与音乐"],
-  ["about", "关于页"], ["friend_page", "友链页文案"], ["guestbook", "留言页"],
-  ["credits", "鸣谢页"], ["page_copy", "索引页文案"], ["artwork", "插画信息"],
+  ["about", "关于页"],
+  ["friend_page", "友链页文案"],
+  ["guestbook", "留言页"],
+  ["credits", "鸣谢页"],
+  ["page_copy", "索引页文案"],
+  ["artwork", "插画信息"],
 ];
 const tracks = await listMusicTracks(getDatabase());
 ---

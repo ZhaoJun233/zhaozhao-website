@@ -1,11 +1,15 @@
 ---
-import PostCard from "../../components/blog/PostCard.astro";
 import Pagination from "../../components/blog/Pagination.astro";
+import PostCard from "../../components/blog/PostCard.astro";
 import PageHeader from "../../components/layout/PageHeader.astro";
-import BaseLayout from "../../layouts/BaseLayout.astro";
 import { siteConfig } from "../../config/site";
-import { loadRuntimeEditorial, loadRuntimePosts, loadRuntimeProfile } from "../../lib/runtime-content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
 import { paginate, sortPostEntries } from "../../lib/content";
+import {
+  loadRuntimeEditorial,
+  loadRuntimePosts,
+  loadRuntimeProfile,
+} from "../../lib/runtime-content";
 
 const [profile, editorial] = await Promise.all([loadRuntimeProfile(), loadRuntimeEditorial()]);
 const posts = sortPostEntries((await loadRuntimePosts()).filter(({ data }) => !data.draft));

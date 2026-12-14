@@ -35,7 +35,9 @@ test("reading progress advances while scrolling", async ({ page }) => {
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
-  await expect.poll(async () => Number(await progress.getAttribute("aria-valuenow"))).toBeGreaterThan(initialValue);
+  await expect
+    .poll(async () => Number(await progress.getAttribute("aria-valuenow")))
+    .toBeGreaterThan(initialValue);
 });
 
 test("code copy writes the rendered source to the clipboard", async ({ page }) => {
@@ -54,9 +56,9 @@ test("code copy writes the rendered source to the clipboard", async ({ page }) =
   const copyButton = page.getByRole("button", { name: "复制代码" }).first();
   await copyButton.click();
   await expect(copyButton).toHaveText("已复制");
-  await expect.poll(() => page.evaluate(() => (
-    window as Window & { __copiedCode?: string }
-  ).__copiedCode)).toContain("const post = z.object");
+  await expect
+    .poll(() => page.evaluate(() => (window as Window & { __copiedCode?: string }).__copiedCode))
+    .toContain("const post = z.object");
 });
 
 test("missing Giscus configuration hides the discussion area and its client", async ({ page }) => {

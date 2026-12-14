@@ -1,10 +1,10 @@
 import {
-  expect,
-  test,
   type APIRequestContext,
+  expect,
   type Page,
   type Route,
   type TestInfo,
+  test,
 } from "@playwright/test";
 
 async function loginAsAdministrator(page: Page) {
@@ -44,7 +44,7 @@ async function cleanupPostsBySlug(page: Page, slugs: string[], warnings: string[
   try {
     const response = await page.request.get("/api/admin/posts/");
     if (response.ok()) {
-      const result = await response.json() as { data?: Array<{ id: string; slug: string }> };
+      const result = (await response.json()) as { data?: Array<{ id: string; slug: string }> };
       const targets = (result.data ?? []).filter(({ slug }) => slugs.includes(slug));
       for (const { id, slug } of targets) {
         const deletion = await page.request.delete(`/api/admin/posts/${id}/`);
@@ -77,15 +77,18 @@ async function cleanupArticleImageFixtures(
     }
   }
 
-  const cleanupResults = await Promise.all([...new Set(mediaUrls.filter(Boolean))].map(async (url) => {
-    try {
-      return await waitForMediaStatus(page.request, url, 404);
-    } catch (error) {
-      warnings.push(`检查媒体清理 ${url} 失败：${String(error)}`);
-      return false;
-    }
-  }));
-  if (cleanupResults.some((cleaned) => !cleaned)) warnings.push("部分媒体对象在清理等待窗口后仍可访问。");
+  const cleanupResults = await Promise.all(
+    [...new Set(mediaUrls.filter(Boolean))].map(async (url) => {
+      try {
+        return await waitForMediaStatus(page.request, url, 404);
+      } catch (error) {
+        warnings.push(`检查媒体清理 ${url} 失败：${String(error)}`);
+        return false;
+      }
+    }),
+  );
+  if (cleanupResults.some((cleaned) => !cleaned))
+    warnings.push("部分媒体对象在清理等待窗口后仍可访问。");
 
   if (warnings.length > 0) {
     await testInfo.attach("article-image-cleanup-warnings", {
@@ -95,8 +98,10 @@ async function cleanupArticleImageFixtures(
   }
 }
 
-test("administrator manages friends and moderates guestbook messages", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-1440", "数据库写入流程只执行一次。" );
+test("administrator manages friends and moderates guestbook messages", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-1440", "数据库写入流程只执行一次。");
   const unique = `${Date.now()}-${testInfo.retry}-${Math.random().toString(36).slice(2, 10)}`;
   const friendName = `端到端友链-${unique}`;
   const visitorName = `留言访客-${unique}`;
@@ -137,7 +142,7 @@ tags: 测试, Markdown
     await page.goto("/admin/friends/");
     await page.getByLabel("站点名称").fill(friendName);
     await page.getByLabel("网址").fill("https://e2e-friend.example/");
-    await page.getByLabel("介绍").fill("用于验证数据库友链管理。" );
+    await page.getByLabel("介绍").fill("用于验证数据库友链管理。");
     await page.getByLabel("兴趣标签").fill("测试, 博客");
     await page.getByLabel("在前台展示").uncheck();
     await page.getByRole("button", { name: /保存友链/ }).click();
@@ -151,9 +156,11 @@ tags: 测试, Markdown
     await page.goto("/guestbook/");
     await page.getByLabel("昵称 *").fill(visitorName);
     await page.getByLabel("邮箱").fill("e2e@example.com");
-    await page.getByLabel("留言 *").fill("这是一条端到端数据库留言。" );
-    const submitted = page.waitForResponse((response) =>
-      response.request().method() === "POST" && response.url().endsWith("/api/messages/"));
+    await page.getByLabel("留言 *").fill("这是一条端到端数据库留言。");
+    const submitted = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" && response.url().endsWith("/api/messages/"),
+    );
     await page.getByRole("button", { name: /提交留言/ }).click();
     expect((await submitted).status()).toBe(202);
     await expect(page.locator("[data-guestbook-status]")).toContainText("留言已提交");
@@ -162,14 +169,16 @@ tags: 测试, Markdown
     const messageRow = page.locator("tr").filter({ hasText: visitorName });
     await expect(messageRow).toBeVisible();
     await messageRow.getByRole("button", { name: "公开" }).click();
-    await expect(page.locator("tr").filter({ hasText: visitorName }).getByText("已公开"))
-      .toBeVisible();
+    await expect(
+      page.locator("tr").filter({ hasText: visitorName }).getByText("已公开"),
+    ).toBeVisible();
 
     await page.goto("/guestbook/");
     const publicMessage = page.locator(".guestbook-messages li").filter({ hasText: visitorName });
     await expect(publicMessage.getByText(visitorName, { exact: true })).toBeVisible();
-    await expect(publicMessage.getByText("这是一条端到端数据库留言。", { exact: true }))
-      .toBeVisible();
+    await expect(
+      publicMessage.getByText("这是一条端到端数据库留言。", { exact: true }),
+    ).toBeVisible();
 
     await page.goto("/admin/messages/");
     const publishedRow = page.locator("tr").filter({ hasText: visitorName });
@@ -189,7 +198,7 @@ tags: 测试, Markdown
 });
 
 test("administrator manages music tracks", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-1440", "数据库写入流程只执行一次。" );
+  test.skip(testInfo.project.name !== "desktop-1440", "数据库写入流程只执行一次。");
   test.setTimeout(180_000);
   const unique = `${Date.now()}${testInfo.retry}`;
   const firstTitle = `海边选曲-${unique}`;
@@ -203,8 +212,10 @@ test("administrator manages music tracks", async ({ page }, testInfo) => {
     const homepageSettings = page.getByRole("button", { name: "首页天气与音乐" });
     await expect(homepageSettings).toBeVisible();
     await homepageSettings.click();
-    await expect(page.locator("[data-setting-editor]"))
-      .toHaveAttribute("data-setting-key", "now_page");
+    await expect(page.locator("[data-setting-editor]")).toHaveAttribute(
+      "data-setting-key",
+      "now_page",
+    );
     await expect(page.locator("#home-weather-music")).toBeVisible();
 
     await page.getByRole("button", { name: "新增歌曲" }).click();
@@ -223,10 +234,12 @@ test("administrator manages music tracks", async ({ page }, testInfo) => {
     const secondRow = page.locator("tr").filter({ hasText: secondTitle });
     await expect(secondRow).toBeVisible();
     await secondRow.getByRole("button", { name: `上移 ${secondTitle}` }).click();
-    await expect.poll(async () => {
-      const titles = await page.locator("[data-music-row] [data-music-title]").allTextContents();
-      return titles.indexOf(secondTitle) < titles.indexOf(firstTitle);
-    }).toBe(true);
+    await expect
+      .poll(async () => {
+        const titles = await page.locator("[data-music-row] [data-music-title]").allTextContents();
+        return titles.indexOf(secondTitle) < titles.indexOf(firstTitle);
+      })
+      .toBe(true);
 
     const firstRow = page.locator("tr").filter({ hasText: firstTitle });
     await firstRow.getByRole("button", { name: `编辑 ${firstTitle}` }).click();
@@ -238,21 +251,33 @@ test("administrator manages music tracks", async ({ page }, testInfo) => {
     await page.getByLabel("推荐语").fill("修改后的海边推荐语。");
     await page.getByLabel("在前台展示").uncheck();
     await page.getByRole("button", { name: "保存歌曲" }).click();
-    await expect(page.locator("tr").filter({ hasText: firstTitle }).getByText("已停用")).toBeVisible();
+    await expect(
+      page.locator("tr").filter({ hasText: firstTitle }).getByText("已停用"),
+    ).toBeVisible();
 
     page.once("dialog", (dialog) => dialog.accept());
-    await page.locator("tr").filter({ hasText: secondTitle })
-      .getByRole("button", { name: `删除 ${secondTitle}` }).click();
+    await page
+      .locator("tr")
+      .filter({ hasText: secondTitle })
+      .getByRole("button", { name: `删除 ${secondTitle}` })
+      .click();
     page.once("dialog", (dialog) => dialog.accept());
-    await page.locator("tr").filter({ hasText: firstTitle })
-      .getByRole("button", { name: `删除 ${firstTitle}` }).click();
+    await page
+      .locator("tr")
+      .filter({ hasText: firstTitle })
+      .getByRole("button", { name: `删除 ${firstTitle}` })
+      .click();
     await expect(page.getByText(firstTitle, { exact: true })).toHaveCount(0);
   } finally {
     try {
       const response = await page.request.get("/api/admin/music/");
       if (response.ok()) {
-        const result = await response.json() as { data?: Array<{ id: string; neteaseSongId: string }> };
-        for (const track of (result.data ?? []).filter(({ neteaseSongId }) => songIds.includes(neteaseSongId))) {
+        const result = (await response.json()) as {
+          data?: Array<{ id: string; neteaseSongId: string }>;
+        };
+        for (const track of (result.data ?? []).filter(({ neteaseSongId }) =>
+          songIds.includes(neteaseSongId),
+        )) {
           await page.request.delete(`/api/admin/music/${track.id}/`);
         }
       }
@@ -265,7 +290,7 @@ test("administrator manages music tracks", async ({ page }, testInfo) => {
 test("music metadata fills managed fields and preserves manual track state", async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-1440", "元数据写入流程只执行一次。" );
+  test.skip(testInfo.project.name !== "desktop-1440", "元数据写入流程只执行一次。");
   const originalTitle = `元数据原歌曲-${Date.now()}`;
   let trackId = "";
   let mode: "success" | "failure" = "success";
@@ -314,30 +339,36 @@ test("music metadata fills managed fields and preserves manual track state", asy
     await expect(draftTokenInput).toHaveValue(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );
-    await page.locator("tr").filter({ hasText: originalTitle })
-      .getByRole("button", { name: `编辑 ${originalTitle}` }).click();
+    await page
+      .locator("tr")
+      .filter({ hasText: originalTitle })
+      .getByRole("button", { name: `编辑 ${originalTitle}` })
+      .click();
     const draftToken = await draftTokenInput.inputValue();
     await page.getByRole("button", { name: "自动获取歌曲信息" }).click();
 
-    await expect.poll(() => requestedBody)
-      .toEqual({ neteaseSongId: "347230", draftToken });
+    await expect.poll(() => requestedBody).toEqual({ neteaseSongId: "347230", draftToken });
     await expect(page.getByLabel("歌曲名称")).toHaveValue("海阔天空");
     await expect(page.getByLabel("歌手")).toHaveValue("Beyond");
     await expect(page.getByLabel("推荐语")).toHaveValue("这句推荐语必须保留。");
     await expect(page.getByLabel("在前台展示")).not.toBeChecked();
     await expect(page.locator('input[name="id"]')).toHaveValue(trackId);
-    await expect(page.locator('input[name="coverAssetId"]'))
-      .toHaveValue("33333333-3333-4333-8333-333333333333");
-    await expect(page.locator("[data-music-cover-preview] img"))
-      .toHaveAttribute("src", "/media/uploads/2026/07/netease-cover.jpg/");
+    await expect(page.locator('input[name="coverAssetId"]')).toHaveValue(
+      "33333333-3333-4333-8333-333333333333",
+    );
+    await expect(page.locator("[data-music-cover-preview] img")).toHaveAttribute(
+      "src",
+      "/media/uploads/2026/07/netease-cover.jpg/",
+    );
     await expect(page.locator("[data-music-metadata-status]")).toContainText("已获取");
 
     mode = "failure";
     await page.getByLabel("歌曲名称").fill("手动标题不应丢失");
     await page.getByLabel("歌手").fill("手动歌手不应丢失");
     await page.getByRole("button", { name: "自动获取歌曲信息" }).click();
-    await expect(page.locator("[data-music-metadata-status]"))
-      .toHaveText("网易云歌曲信息暂时不可用。");
+    await expect(page.locator("[data-music-metadata-status]")).toHaveText(
+      "网易云歌曲信息暂时不可用。",
+    );
     await expect(page.getByLabel("歌曲名称")).toHaveValue("手动标题不应丢失");
     await expect(page.getByLabel("歌手")).toHaveValue("手动歌手不应丢失");
     await expect(page.getByLabel("推荐语")).toHaveValue("这句推荐语必须保留。");
@@ -345,7 +376,9 @@ test("music metadata fills managed fields and preserves manual track state", asy
     await expect(page.locator('input[name="id"]')).toHaveValue(trackId);
   } finally {
     if (trackId) {
-      const origin = page.url().startsWith("http") ? new URL(page.url()).origin : "http://127.0.0.1:4322";
+      const origin = page.url().startsWith("http")
+        ? new URL(page.url()).origin
+        : "http://127.0.0.1:4322";
       await page.request.delete(`/api/admin/music/${trackId}/`, { headers: { origin } });
     }
   }
@@ -354,7 +387,7 @@ test("music metadata fills managed fields and preserves manual track state", asy
 test("a delayed music metadata response cannot overwrite a new draft", async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-1440", "元数据竞态只在桌面项目执行一次。" );
+  test.skip(testInfo.project.name !== "desktop-1440", "元数据竞态只在桌面项目执行一次。");
   test.setTimeout(90_000);
   let releaseMetadata = () => {};
   const metadataGate = new Promise<void>((resolve) => {
@@ -391,19 +424,24 @@ test("a delayed music metadata response cannot overwrite a new draft", async ({
     const cleanupStatuses: number[] = [];
     page.on("response", (response) => {
       if (
-        response.request().method() === "DELETE"
-        && response.url().endsWith(`/api/admin/post-assets/drafts/${oldDraftToken}/`)
-      ) cleanupStatuses.push(response.status());
+        response.request().method() === "DELETE" &&
+        response.url().endsWith(`/api/admin/post-assets/drafts/${oldDraftToken}/`)
+      )
+        cleanupStatuses.push(response.status());
     });
     await songId.fill("347230");
 
-    const metadataStarted = page.waitForRequest((request) =>
-      request.method() === "POST"
-      && request.url().endsWith("/api/admin/music/metadata/"), { timeout: 15_000 });
+    const metadataStarted = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" && request.url().endsWith("/api/admin/music/metadata/"),
+      { timeout: 15_000 },
+    );
     await page.getByRole("button", { name: "自动获取歌曲信息" }).click();
     const metadataRequest = await metadataStarted;
-    const metadataFinished = page.waitForResponse((response) =>
-      response.request() === metadataRequest, { timeout: 60_000 });
+    const metadataFinished = page.waitForResponse(
+      (response) => response.request() === metadataRequest,
+      { timeout: 60_000 },
+    );
 
     await page.getByRole("button", { name: "新增歌曲" }).click();
     await expect(draftToken).not.toHaveValue(oldDraftToken);
@@ -446,7 +484,7 @@ test("legacy music admin route redirects to page content", async ({ page }, test
 });
 
 test("administrator manages article images", async ({ page, request }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-1440", "数据库写入流程只执行一次。" );
+  test.skip(testInfo.project.name !== "desktop-1440", "数据库写入流程只执行一次。");
   test.setTimeout(240_000);
   const unique = `${Date.now()}-${testInfo.retry}-${Math.random().toString(36).slice(2, 10)}`;
   const slug = `article-images-${unique}`;
@@ -530,25 +568,23 @@ test("administrator manages article images", async ({ page, request }, testInfo)
     await deleteDialog.locator("[data-confirm-post-delete]").click();
     await expect(firstRow).toHaveCount(0);
 
-    await expect.poll(async () => (
-      await request.get(`${coverUrl}?cleanup=${Date.now()}`)
-    ).status(), { timeout: 60_000 }).toBe(404);
+    await expect
+      .poll(async () => (await request.get(`${coverUrl}?cleanup=${Date.now()}`)).status(), {
+        timeout: 60_000,
+      })
+      .toBe(404);
     expect((await request.get(`${inlineUrl}?shared=${Date.now()}`)).status()).toBe(200);
 
     await sharedRow.getByRole("button", { name: "删除" }).click();
     await page.locator("[data-post-delete-dialog] [data-confirm-post-delete]").click();
     await expect(sharedRow).toHaveCount(0);
-    await expect.poll(async () => (
-      await request.get(`${inlineUrl}?cleanup=${Date.now()}`)
-    ).status(), { timeout: 60_000 }).toBe(404);
+    await expect
+      .poll(async () => (await request.get(`${inlineUrl}?cleanup=${Date.now()}`)).status(), {
+        timeout: 60_000,
+      })
+      .toBe(404);
   } finally {
-    await cleanupArticleImageFixtures(
-      page,
-      [slug, sharedSlug],
-      draftTokens,
-      mediaUrls,
-      testInfo,
-    );
+    await cleanupArticleImageFixtures(page, [slug, sharedSlug], draftTokens, mediaUrls, testInfo);
   }
 });
 
@@ -590,7 +626,7 @@ test("article editor stays operable without horizontal overflow", async ({ page 
 });
 
 test("published article shows its configured source link", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop-1440", "数据库写入流程只执行一次。" );
+  test.skip(testInfo.project.name !== "desktop-1440", "数据库写入流程只执行一次。");
   const unique = `${Date.now()}-${testInfo.retry}-${Math.random().toString(36).slice(2, 10)}`;
   const slug = `article-source-${unique}`;
   const sourceUrl = "https://www.bilibili.com/video/BV1WRRXBZE9r/";
@@ -601,12 +637,12 @@ test("published article shows its configured source link", async ({ page }, test
     await startNewPost(page);
     await page.getByLabel("标题").fill(`文章来源测试 ${unique}`);
     await page.getByLabel("Slug").fill(slug);
-    await page.getByLabel("摘要").fill("验证后台填写的原文来源会显示在文章页。" );
+    await page.getByLabel("摘要").fill("验证后台填写的原文来源会显示在文章页。");
     await page.getByLabel("分类").selectOption({ label: "开发" });
     await page.getByLabel("标签").fill("测试, 来源");
     await page.getByLabel("发布日期").fill("2026-07-22");
     await page.getByLabel("规范链接（可选）").fill(sourceUrl);
-    await page.getByRole("textbox", { name: "Markdown 正文" }).fill("文章来源显示测试正文。" );
+    await page.getByRole("textbox", { name: "Markdown 正文" }).fill("文章来源显示测试正文。");
     await page.getByLabel("保存为草稿").uncheck();
     await page.getByRole("button", { name: "保存文章" }).click();
     await expect(postRowBySlug(page, slug)).toBeVisible();
@@ -628,7 +664,7 @@ test("published article shows its configured source link", async ({ page }, test
 });
 
 test("mobile cover picker shows upload feedback and a preview", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile-390", "手机上传流程只在一个窄屏尺寸执行。" );
+  test.skip(testInfo.project.name !== "mobile-390", "手机上传流程只在一个窄屏尺寸执行。");
   await loginAsAdministrator(page);
   await page.goto("/admin/posts/");
   await startNewPost(page);
@@ -696,12 +732,18 @@ test("administrator uploads and replaces shared avatar from profile and about ta
     await profileTrigger.click();
     await (await profileChooserPromise).setFiles("tests/fixtures/post-cover.png");
 
-    const profileAvatarInput = page.locator('[data-setting-field="avatar"] input[data-setting-path]');
+    const profileAvatarInput = page.locator(
+      '[data-setting-field="avatar"] input[data-setting-path]',
+    );
     await expect(profileAvatarInput).toHaveValue(/^\/media\/uploads\/.+\/$/);
     const firstAvatarUrl = await profileAvatarInput.inputValue();
-    await expect(page.locator('[data-avatar-preview-image="profile-avatar"]'))
-      .toHaveAttribute("src", firstAvatarUrl);
-    await expect(page.locator('[data-avatar-status="profile-avatar"]')).toContainText("新头像已上传");
+    await expect(page.locator('[data-avatar-preview-image="profile-avatar"]')).toHaveAttribute(
+      "src",
+      firstAvatarUrl,
+    );
+    await expect(page.locator('[data-avatar-status="profile-avatar"]')).toContainText(
+      "新头像已上传",
+    );
 
     await page.getByRole("button", { name: "保存当前区域" }).click();
     await expect(page.locator("[data-setting-status]")).toContainText("已保存");
@@ -710,8 +752,10 @@ test("administrator uploads and replaces shared avatar from profile and about ta
     await expect(page.locator('[data-setting-editor][data-setting-key="about"]')).toBeVisible();
     const aboutAvatarInput = page.locator("[data-shared-avatar-input]");
     await expect(aboutAvatarInput).toHaveValue(firstAvatarUrl);
-    await expect(page.locator('[data-avatar-preview-image="about-avatar"]'))
-      .toHaveAttribute("src", firstAvatarUrl);
+    await expect(page.locator('[data-avatar-preview-image="about-avatar"]')).toHaveAttribute(
+      "src",
+      firstAvatarUrl,
+    );
 
     await page.goto("/about/");
     const aboutPageAvatar = page.locator(".about-profile__avatar img");
@@ -731,27 +775,37 @@ test("administrator uploads and replaces shared avatar from profile and about ta
     await expect(aboutAvatarInput).toHaveValue(/^\/media\/uploads\/.+\/$/);
     await expect(aboutAvatarInput).not.toHaveValue(firstAvatarUrl);
     const secondAvatarUrl = await aboutAvatarInput.inputValue();
-    await expect(page.locator('[data-avatar-preview-image="about-avatar"]'))
-      .toHaveAttribute("src", secondAvatarUrl);
+    await expect(page.locator('[data-avatar-preview-image="about-avatar"]')).toHaveAttribute(
+      "src",
+      secondAvatarUrl,
+    );
 
     await page.getByRole("button", { name: "保存当前区域" }).click();
     await expect(page.locator("[data-setting-status]")).toContainText("已保存（含共享头像）");
 
     await page.getByRole("button", { name: "个人资料", exact: true }).click();
     await expect(page.locator('[data-setting-editor][data-setting-key="profile"]')).toBeVisible();
-    await expect(page.locator('[data-setting-field="avatar"] input[data-setting-path]'))
-      .toHaveValue(secondAvatarUrl);
-    await expect(page.locator('[data-avatar-preview-image="profile-avatar"]'))
-      .toHaveAttribute("src", secondAvatarUrl);
+    await expect(
+      page.locator('[data-setting-field="avatar"] input[data-setting-path]'),
+    ).toHaveValue(secondAvatarUrl);
+    await expect(page.locator('[data-avatar-preview-image="profile-avatar"]')).toHaveAttribute(
+      "src",
+      secondAvatarUrl,
+    );
 
     await page.goto("/about/");
-    await expect(page.locator(".about-profile__avatar img")).toHaveAttribute("src", secondAvatarUrl);
+    await expect(page.locator(".about-profile__avatar img")).toHaveAttribute(
+      "src",
+      secondAvatarUrl,
+    );
     expect((await request.get(`${secondAvatarUrl}?verify=${Date.now()}`)).status()).toBe(200);
 
     await page.goto("/posts/astro-content-collections/");
     await expect(page.locator(".article-author img")).toHaveAttribute("src", secondAvatarUrl);
   } finally {
-    const origin = page.url().startsWith("http") ? new URL(page.url()).origin : "http://127.0.0.1:4322";
+    const origin = page.url().startsWith("http")
+      ? new URL(page.url()).origin
+      : "http://127.0.0.1:4322";
     if (originalProfile) {
       await page.request.put("/api/admin/settings/profile/", {
         headers: { origin },

@@ -20,7 +20,11 @@ function getPageTokens(): PageToken[] {
   }
 
   const pages = new Set([1, pageCount]);
-  for (let page = Math.max(2, currentPage - 1); page <= Math.min(pageCount - 1, currentPage + 1); page += 1) {
+  for (
+    let page = Math.max(2, currentPage - 1);
+    page <= Math.min(pageCount - 1, currentPage + 1);
+    page += 1
+  ) {
     pages.add(page);
   }
 

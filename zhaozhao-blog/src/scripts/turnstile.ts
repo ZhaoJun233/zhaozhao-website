@@ -57,16 +57,26 @@ export async function mountTurnstile(host: HTMLElement): Promise<void> {
       theme: currentTheme(),
       // token 有效期 300s，过期后自动重新挑战，避免停留过久提交必失败
       "expired-callback": () => {
-        try { api.reset(widgetId); } catch { /* widget 已销毁时忽略 */ }
+        try {
+          api.reset(widgetId);
+        } catch {
+          /* widget 已销毁时忽略 */
+        }
       },
     });
     host.dataset.turnstileWidgetId = widgetId;
-  } catch { /* 渲染失败时保持表单可用，由服务端校验兜底 */ }
+  } catch {
+    /* 渲染失败时保持表单可用，由服务端校验兜底 */
+  }
 }
 
 /** 提交成功/失败后重置 widget，换取下一次提交用的新 token（token 一次性）。 */
 export function resetTurnstile(host: HTMLElement | null | undefined): void {
   const widgetId = host?.dataset.turnstileWidgetId;
   if (!widgetId) return;
-  try { window.turnstile?.reset(widgetId); } catch { /* widget 已销毁时忽略 */ }
+  try {
+    window.turnstile?.reset(widgetId);
+  } catch {
+    /* widget 已销毁时忽略 */
+  }
 }

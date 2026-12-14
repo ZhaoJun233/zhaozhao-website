@@ -2,7 +2,11 @@
 import PageHeader from "../../components/layout/PageHeader.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { buildTaxonomyIndex } from "../../lib/content";
-import { loadRuntimeEditorial, loadRuntimePosts, loadRuntimeProfile } from "../../lib/runtime-content";
+import {
+  loadRuntimeEditorial,
+  loadRuntimePosts,
+  loadRuntimeProfile,
+} from "../../lib/runtime-content";
 
 const [profile, editorial] = await Promise.all([loadRuntimeProfile(), loadRuntimeEditorial()]);
 const posts = (await loadRuntimePosts()).filter(({ data }) => !data.draft);

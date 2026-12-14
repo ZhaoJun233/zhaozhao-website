@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  buildPostMediaPayload,
   ContextActionQueue,
   LatestTargetRequest,
-  PostUploadCoordinator,
-  buildPostMediaPayload,
   nextSlugValue,
+  PostUploadCoordinator,
   preparePostContextChange,
 } from "../../src/lib/admin/post-editor-state";
 
@@ -25,9 +25,12 @@ describe("article editor client state", () => {
     const upload = deferred<void>();
     let body = "";
     uploads.beginAttempt(version);
-    uploads.track(upload.promise.then(() => {
-      body = "![ready](/media/ready.webp)";
-    }), version);
+    uploads.track(
+      upload.promise.then(() => {
+        body = "![ready](/media/ready.webp)";
+      }),
+      version,
+    );
     const serialize = vi.fn(() => ({ body }));
 
     const save = uploads.waitForReady(version).then(serialize);
@@ -72,12 +75,7 @@ describe("article editor client state", () => {
     uploads.track(upload.promise, version);
     const cleanup = vi.fn(async () => undefined);
 
-    const changing = preparePostContextChange(
-      uploads,
-      version,
-      { draftToken: "cleanup" },
-      cleanup,
-    );
+    const changing = preparePostContextChange(uploads, version, { draftToken: "cleanup" }, cleanup);
     await Promise.resolve();
     expect(cleanup).not.toHaveBeenCalled();
     upload.resolve();
@@ -156,16 +154,19 @@ describe("article editor client state", () => {
   it("preserves a manually edited slug and serializes retained cover state", () => {
     expect(nextSlugValue("hello-world", "新的标题", true)).toBe("hello-world");
     expect(nextSlugValue("", "Hello World", false)).toBe("hello-world");
-    expect(nextSlugValue("post-20260718-a1b2c3d4", "新的标题", false))
-      .toBe("post-20260718-a1b2c3d4");
-    expect(buildPostMediaPayload({
-      draftToken: "11111111-1111-4111-8111-111111111111",
-      coverAssetId: "22222222-2222-4222-8222-222222222222",
-      retainedAssetIds: JSON.stringify([
-        "22222222-2222-4222-8222-222222222222",
-        "33333333-3333-4333-8333-333333333333",
-      ]),
-    })).toEqual({
+    expect(nextSlugValue("post-20260718-a1b2c3d4", "新的标题", false)).toBe(
+      "post-20260718-a1b2c3d4",
+    );
+    expect(
+      buildPostMediaPayload({
+        draftToken: "11111111-1111-4111-8111-111111111111",
+        coverAssetId: "22222222-2222-4222-8222-222222222222",
+        retainedAssetIds: JSON.stringify([
+          "22222222-2222-4222-8222-222222222222",
+          "33333333-3333-4333-8333-333333333333",
+        ]),
+      }),
+    ).toEqual({
       draftToken: "11111111-1111-4111-8111-111111111111",
       coverAssetId: "22222222-2222-4222-8222-222222222222",
       retainedAssetIds: [

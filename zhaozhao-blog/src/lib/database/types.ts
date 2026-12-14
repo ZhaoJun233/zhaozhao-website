@@ -1,4 +1,5 @@
-export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+export type JsonValue =
+  null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
 export type ContentStatus = "active" | "completed" | "archived";
 
@@ -95,8 +96,13 @@ export interface PostAssetLinkRow {
 export interface MediaCleanupJobRow {
   asset_id: string;
   kv_key: string;
-  reason: "article_delete" | "manual_remove" | "draft_cancelled" |
-    "draft_expired" | "upload_failed" | "backup_restore";
+  reason:
+    | "article_delete"
+    | "manual_remove"
+    | "draft_cancelled"
+    | "draft_expired"
+    | "upload_failed"
+    | "backup_restore";
   queued_at: string;
   attempts: number;
   last_error: string | null;

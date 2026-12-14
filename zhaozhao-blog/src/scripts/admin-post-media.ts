@@ -1,8 +1,8 @@
-import { postUploadCoordinator } from "../lib/admin/post-editor-state";
 import {
-  compressArticleImage,
   type ArticleImageCompressionResult,
+  compressArticleImage,
 } from "../lib/admin/article-image-compression";
+import { postUploadCoordinator } from "../lib/admin/post-editor-state";
 
 type PostContext = { postId?: string; draftToken: string };
 type MediaAsset = {
@@ -48,7 +48,10 @@ if (page) {
   let backfillStarted = false;
 
   const messageFrom = (result: ApiResult<unknown>, fallback: string) => {
-    const detail = Object.values(result.fieldErrors ?? {}).flat().filter(Boolean).join(" ");
+    const detail = Object.values(result.fieldErrors ?? {})
+      .flat()
+      .filter(Boolean)
+      .join(" ");
     return detail || result.error || fallback;
   };
 
@@ -61,7 +64,8 @@ if (page) {
   };
 
   const updateUploadActionState = () => {
-    const locked = postUploadCoordinator.isPending() || page.hasAttribute("data-post-action-locked");
+    const locked =
+      postUploadCoordinator.isPending() || page.hasAttribute("data-post-action-locked");
     coverBrowseButton.setAttribute("aria-disabled", String(locked));
     inlineBrowseButton.setAttribute("aria-disabled", String(locked));
     coverRemoveButton.disabled = locked;
@@ -76,11 +80,12 @@ if (page) {
 
   postUploadCoordinator.subscribe(updateUploadActionState);
 
-  const usageLabel = (usage: MediaAsset["usages"][number]) => ({
-    cover: "封面",
-    inline: "正文",
-    library: "图库",
-  })[usage];
+  const usageLabel = (usage: MediaAsset["usages"][number]) =>
+    ({
+      cover: "封面",
+      inline: "正文",
+      library: "图库",
+    })[usage];
 
   const formatSize = (size?: number) => {
     if (size === undefined) return "大小未知";
@@ -101,9 +106,8 @@ if (page) {
     return `，无损压缩 ${formatSize(originalBytes)} → ${formatSize(file.size)}，减少 ${savedPercent}%`;
   };
 
-  const readableAssetName = (asset: MediaAsset) => asset.originalName
-    .replace(/\.[^.]+$/, "")
-    .replace(/[-_]+/g, " ");
+  const readableAssetName = (asset: MediaAsset) =>
+    asset.originalName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
 
   const syncRetainedAssets = () => {
     retainedAssetsInput.value = JSON.stringify([...assets.keys()]);
@@ -125,9 +129,11 @@ if (page) {
   };
 
   const emitChanged = () => {
-    document.dispatchEvent(new CustomEvent("admin:post-media-changed", {
-      detail: { ...context, assets: [...assets.values()] },
-    }));
+    document.dispatchEvent(
+      new CustomEvent("admin:post-media-changed", {
+        detail: { ...context, assets: [...assets.values()] },
+      }),
+    );
   };
 
   const addUsage = (asset: MediaAsset, usage: MediaAsset["usages"][number]) => {
@@ -174,10 +180,11 @@ if (page) {
         const response = await fetch(`/api/admin/posts/${context.postId}/assets/${asset.id}/`, {
           method: "DELETE",
         });
-        const result = await response.json() as ApiResult<unknown>;
+        const result = (await response.json()) as ApiResult<unknown>;
         if (!response.ok) throw new Error(messageFrom(result, "图片移除失败。"));
       }
-      if (removalVersion !== contextVersion || !postUploadCoordinator.isCurrent(removalVersion)) return;
+      if (removalVersion !== contextVersion || !postUploadCoordinator.isCurrent(removalVersion))
+        return;
       assets.delete(asset.id);
       if (coverAssetInput.value === asset.id) {
         coverAssetInput.value = "";
@@ -242,17 +249,18 @@ if (page) {
       coverButton.dataset.postSetCover = "";
       coverButton.textContent = coverAssetInput.value === asset.id ? "当前封面" : "设为封面";
       coverButton.toggleAttribute("data-current-cover", coverAssetInput.value === asset.id);
-      coverButton.disabled = coverAssetInput.value === asset.id
-        || postUploadCoordinator.isPending()
-        || page!.hasAttribute("data-post-action-locked");
+      coverButton.disabled =
+        coverAssetInput.value === asset.id ||
+        postUploadCoordinator.isPending() ||
+        page!.hasAttribute("data-post-action-locked");
       coverButton.addEventListener("click", () => setCover(asset));
       const removeButton = document.createElement("button");
       removeButton.type = "button";
       removeButton.className = "admin-button admin-button--small admin-button--danger";
       removeButton.dataset.postMediaAction = "";
       removeButton.textContent = "从本文移除";
-      removeButton.disabled = postUploadCoordinator.isPending()
-        || page!.hasAttribute("data-post-action-locked");
+      removeButton.disabled =
+        postUploadCoordinator.isPending() || page!.hasAttribute("data-post-action-locked");
       removeButton.addEventListener("click", () => void removeAsset(asset));
       actions.append(coverButton, removeButton);
       body.append(actions);
@@ -264,7 +272,7 @@ if (page) {
   const insertMarkdown = (asset: MediaAsset) => {
     const start = bodyInput.selectionStart ?? bodyInput.value.length;
     const end = bodyInput.selectionEnd ?? start;
-    const alt = readableAssetName(asset).replace(/([\\\[\]])/g, "\\$1");
+    const alt = readableAssetName(asset).replace(/([\\[\]])/g, "\\$1");
     const before = bodyInput.value.slice(0, start);
     const after = bodyInput.value.slice(end);
     const prefix = before && !before.endsWith("\n") ? "\n" : "";
@@ -283,7 +291,8 @@ if (page) {
   const uploadFile = async (file: File) => {
     const uploadContext = { ...context };
     const uploadVersion = contextVersion;
-    if (!uploadContext.postId && !uploadContext.draftToken) throw new Error("草稿标识尚未准备好，请重试。");
+    if (!uploadContext.postId && !uploadContext.draftToken)
+      throw new Error("草稿标识尚未准备好，请重试。");
     const compression = await compressArticleImage(file);
     const body = new FormData();
     body.append("file", compression.file);
@@ -292,7 +301,7 @@ if (page) {
       uploadContext.postId ?? uploadContext.draftToken,
     );
     const response = await fetch("/api/admin/post-assets/", { method: "POST", body });
-    const result = await response.json() as ApiResult<{ asset: MediaAsset }>;
+    const result = (await response.json()) as ApiResult<{ asset: MediaAsset }>;
     if (!response.ok) throw new Error(messageFrom(result, `${file.name} 上传失败。`));
     const asset = result.data?.asset;
     if (!asset) throw new Error(`${file.name} 上传结果不完整。`);
@@ -333,10 +342,16 @@ if (page) {
     if (files.length === 0) return;
     try {
       for (const [index, file] of files.entries()) {
-        setMediaStatus(`正在无损压缩并上传第 ${index + 1} / ${files.length} 张：${file.name}`, false, true);
+        setMediaStatus(
+          `正在无损压缩并上传第 ${index + 1} / ${files.length} 张：${file.name}`,
+          false,
+          true,
+        );
         const uploaded = await uploadFile(file);
         insertMarkdown(uploaded.asset);
-        setMediaStatus(`第 ${index + 1} / ${files.length} 张已上传${compressionSummary(uploaded.compression)}`);
+        setMediaStatus(
+          `第 ${index + 1} / ${files.length} 张已上传${compressionSummary(uploaded.compression)}`,
+        );
       }
       setMediaStatus(`已压缩并插入 ${files.length} 张图片，保存文章后生效。`);
     } catch (error) {
@@ -361,7 +376,7 @@ if (page) {
   const refreshAssets = async (postId: string) => {
     const refreshVersion = contextVersion;
     const response = await fetch(`/api/admin/posts/${postId}/assets/`);
-    const result = await response.json() as ApiResult<MediaAsset[]>;
+    const result = (await response.json()) as ApiResult<MediaAsset[]>;
     if (!response.ok) throw new Error(messageFrom(result, "文章图库读取失败。"));
     if (context.postId !== postId || refreshVersion !== contextVersion) return;
     replaceAssets(result.data ?? []);
@@ -372,9 +387,12 @@ if (page) {
     backfillStarted = true;
     try {
       const response = await fetch("/api/admin/post-assets/backfill/", { method: "POST" });
-      const result = await response.json() as ApiResult<{ registered: number; linked: number }>;
+      const result = (await response.json()) as ApiResult<{ registered: number; linked: number }>;
       if (!response.ok) throw new Error(messageFrom(result, "旧图片登记失败。"));
-      if (context.postId && ((result.data?.registered ?? 0) > 0 || (result.data?.linked ?? 0) > 0)) {
+      if (
+        context.postId &&
+        ((result.data?.registered ?? 0) > 0 || (result.data?.linked ?? 0) > 0)
+      ) {
         await refreshAssets(context.postId);
       }
     } catch (error) {
@@ -385,7 +403,10 @@ if (page) {
   document.addEventListener("admin:post-context", (event) => {
     const detail = (event as CustomEvent<PostContextDetail>).detail;
     contextVersion = postUploadCoordinator.currentVersion();
-    context = { ...(detail.postId ? { postId: detail.postId } : {}), draftToken: detail.draftToken };
+    context = {
+      ...(detail.postId ? { postId: detail.postId } : {}),
+      draftToken: detail.draftToken,
+    };
     setMediaStatus("");
     if (detail.assets) {
       replaceAssets(detail.assets);
@@ -410,7 +431,7 @@ if (page) {
     if (file) trackUpload(() => uploadCover(file));
   });
   inlineFileInput.addEventListener("change", () => {
-    const files = [...inlineFileInput.files ?? []];
+    const files = [...(inlineFileInput.files ?? [])];
     if (files.length > 0) trackUpload(() => uploadInline(files));
   });
   coverAltInput.addEventListener("input", renderCover);
@@ -429,7 +450,11 @@ if (page) {
   }
   dropzone.addEventListener("drop", (event) => {
     const file = event.dataTransfer?.files[0];
-    if (file && !postUploadCoordinator.isPending() && !page.hasAttribute("data-post-action-locked")) {
+    if (
+      file &&
+      !postUploadCoordinator.isPending() &&
+      !page.hasAttribute("data-post-action-locked")
+    ) {
       trackUpload(() => uploadCover(file));
     }
   });
@@ -439,5 +464,3 @@ if (page) {
   updateUploadActionState();
   void runBackfill();
 }
-
-export {};

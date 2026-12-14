@@ -1,0 +1,62 @@
+name: Manual Cloudflare Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_migrations:
+        description: "Run remote D1 migrations before deploying"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy zhaozhao-website
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: zhaozhao-blog
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: zhaozhao-blog/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify before deploy
+        run: |
+          npm run cf:typegen
+          npm run lint
+          npm run check
+          npm test
+          npm run build
+
+      - name: Apply remote D1 migrations
+        if: ${{ inputs.run_migrations }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: zhaozhao-blog
+          command: d1 migrations apply zhaozhao-blog --remote
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: zhaozhao-blog
+          command: deploy

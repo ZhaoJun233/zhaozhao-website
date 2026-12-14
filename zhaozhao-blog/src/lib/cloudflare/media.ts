@@ -9,7 +9,10 @@ const extensionByType = new Map([
 ]);
 
 export class MediaUploadError extends Error {
-  constructor(public readonly status: number, message: string) {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
     super(message);
     this.name = "MediaUploadError";
   }
@@ -61,9 +64,7 @@ export async function readAdminMedia(store: KVNamespace, key: string): Promise<R
   const immutableId = key.slice(key.lastIndexOf("/") + 1);
   return new Response(object.value, {
     headers: {
-      ...(object.metadata?.contentType
-        ? { "content-type": object.metadata.contentType }
-        : {}),
+      ...(object.metadata?.contentType ? { "content-type": object.metadata.contentType } : {}),
       etag: `"${immutableId}"`,
       "cache-control": "public, max-age=31536000, immutable",
       "x-content-type-options": "nosniff",

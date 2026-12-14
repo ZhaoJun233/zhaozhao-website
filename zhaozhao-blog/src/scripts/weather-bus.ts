@@ -36,9 +36,11 @@ async function fetchWeatherSnapshot(
   }
   cachedSnapshot = result.data;
   cachedAt = Date.now();
-  window.dispatchEvent(new CustomEvent<WeatherSnapshot>("site:weather-snapshot", {
-    detail: result.data,
-  }));
+  window.dispatchEvent(
+    new CustomEvent<WeatherSnapshot>("site:weather-snapshot", {
+      detail: result.data,
+    }),
+  );
   return result.data;
 }
 

@@ -36,41 +36,42 @@ export async function readSetting<T>(
 ): Promise<T> {
   const database = typeof databaseOrKey === "string" ? getDatabase() : databaseOrKey;
   const key = typeof databaseOrKey === "string" ? databaseOrKey : maybeKey!;
-  const row = await database.prepare(
-    "SELECT value_json FROM site_settings WHERE key = ?",
-  ).bind(key).first<{ value_json: string }>();
+  const row = await database
+    .prepare("SELECT value_json FROM site_settings WHERE key = ?")
+    .bind(key)
+    .first<{ value_json: string }>();
   if (!row) throw new Error(`Missing site setting: ${key}`);
   return JSON.parse(row.value_json) as T;
 }
 
 export async function readFriendPage<T>(database = getDatabase()): Promise<T> {
-  const row = await database.prepare(
-    "SELECT value_json FROM friend_page WHERE id = 1",
-  ).first<{ value_json: string }>();
+  const row = await database
+    .prepare("SELECT value_json FROM friend_page WHERE id = 1")
+    .first<{ value_json: string }>();
   if (!row) throw new Error("Missing friend page settings");
   return JSON.parse(row.value_json) as T;
 }
 
 export async function readCategories(database = getDatabase()): Promise<CategoryRow[]> {
-  const result = await database.prepare(
-    "SELECT * FROM categories WHERE enabled = 1 ORDER BY sort_order, name",
-  ).all<CategoryRow>();
+  const result = await database
+    .prepare("SELECT * FROM categories WHERE enabled = 1 ORDER BY sort_order, name")
+    .all<CategoryRow>();
   return result.results;
 }
 
 export async function readFriends(database = getDatabase()): Promise<FriendRow[]> {
-  const result = await database.prepare(
-    "SELECT * FROM friends WHERE enabled = 1 ORDER BY sort_order, name",
-  ).all<FriendRow>();
+  const result = await database
+    .prepare("SELECT * FROM friends WHERE enabled = 1 ORDER BY sort_order, name")
+    .all<FriendRow>();
   return result.results;
 }
 
 export async function readEditorialSource(database = getDatabase()): Promise<EditorialSource> {
   const placeholders = editorialSettingKeys.map(() => "?").join(", ");
   const [settingsResult, categoriesResult, friendPageResult, friendsResult] = await database.batch([
-    database.prepare(
-      `SELECT key, value_json FROM site_settings WHERE key IN (${placeholders})`,
-    ).bind(...editorialSettingKeys),
+    database
+      .prepare(`SELECT key, value_json FROM site_settings WHERE key IN (${placeholders})`)
+      .bind(...editorialSettingKeys),
     database.prepare("SELECT * FROM categories WHERE enabled = 1 ORDER BY sort_order, name"),
     database.prepare("SELECT value_json FROM friend_page WHERE id = 1"),
     database.prepare("SELECT * FROM friends WHERE enabled = 1 ORDER BY sort_order, name"),
@@ -97,15 +98,15 @@ export async function readEditorialSource(database = getDatabase()): Promise<Edi
 }
 
 export async function readPosts(database = getDatabase()): Promise<PostRow[]> {
-  const result = await database.prepare(
-    "SELECT * FROM posts ORDER BY published_at DESC, slug",
-  ).all<PostRow>();
+  const result = await database
+    .prepare("SELECT * FROM posts ORDER BY published_at DESC, slug")
+    .all<PostRow>();
   return result.results;
 }
 
 export async function readProjects(database = getDatabase()): Promise<ProjectRow[]> {
-  const result = await database.prepare(
-    "SELECT * FROM projects ORDER BY sort_order, project_date DESC, slug",
-  ).all<ProjectRow>();
+  const result = await database
+    .prepare("SELECT * FROM projects ORDER BY sort_order, project_date DESC, slug")
+    .all<ProjectRow>();
   return result.results;
 }

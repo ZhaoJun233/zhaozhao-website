@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "wrangler types --include-runtime false --strict-vars false && astro dev",
     "validate:authoring": "vitest run tests/unit/authoring.test.ts",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
     "check": "astro check && tsc --noEmit",
     "build": "astro build",
     "preview": "wrangler types --include-runtime false --strict-vars false && astro preview",
@@ -36,6 +39,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.9",
     "@axe-core/playwright": "4.12.1",
+    "@biomejs/biome": "^2.6.11",
     "@cloudflare/vitest-pool-workers": "0.18.5",
     "@playwright/test": "1.61.1",
     "chrome-launcher": "1.2.1",

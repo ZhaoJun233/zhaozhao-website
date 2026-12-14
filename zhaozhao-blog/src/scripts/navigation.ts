@@ -16,12 +16,18 @@ let cleanupActiveNavigation: (() => void) | undefined;
 function updateHeader(): void {
   headerFrame = 0;
   const scrollY = window.scrollY;
-  const header = cachedHeader?.isConnected ? cachedHeader : (cachedHeader = document.querySelector<HTMLElement>("[data-site-header]"));
+  if (!cachedHeader?.isConnected) {
+    cachedHeader = document.querySelector<HTMLElement>("[data-site-header]");
+  }
+  const header = cachedHeader;
   if (header) {
     const scrolled = String(scrollY > 24);
     if (header.dataset.scrolled !== scrolled) header.dataset.scrolled = scrolled;
   }
-  const backToTop = cachedBackToTop?.isConnected ? cachedBackToTop : (cachedBackToTop = document.querySelector<HTMLButtonElement>("[data-back-to-top]"));
+  if (!cachedBackToTop?.isConnected) {
+    cachedBackToTop = document.querySelector<HTMLButtonElement>("[data-back-to-top]");
+  }
+  const backToTop = cachedBackToTop;
   if (backToTop) {
     const visible = String(scrollY > 460);
     if (backToTop.dataset.visible !== visible) backToTop.dataset.visible = visible;
@@ -61,7 +67,8 @@ function initializeNavigation(): void {
 
   const focusableElements = (): HTMLElement[] =>
     [...panel.querySelectorAll<HTMLElement>(focusableSelector)].filter(
-      (element) => !element.hasAttribute("hidden") && element.getAttribute("aria-hidden") !== "true",
+      (element) =>
+        !element.hasAttribute("hidden") && element.getAttribute("aria-hidden") !== "true",
     );
 
   const closeNavigation = (restoreFocus = true): void => {
@@ -81,52 +88,72 @@ function initializeNavigation(): void {
     });
   };
 
-  trigger.addEventListener("click", () => {
-    if (navigation.hidden) openNavigation();
-    else closeNavigation();
-  }, { signal });
+  trigger.addEventListener(
+    "click",
+    () => {
+      if (navigation.hidden) openNavigation();
+      else closeNavigation();
+    },
+    { signal },
+  );
 
-  navigation.addEventListener("click", (event) => {
-    const target = event.target as Element;
-    if (target.closest("[data-nav-close], [data-nav-link]")) {
-      closeNavigation(target.closest("[data-nav-link]") === null);
-    }
-  }, { signal });
+  navigation.addEventListener(
+    "click",
+    (event) => {
+      const target = event.target as Element;
+      if (target.closest("[data-nav-close], [data-nav-link]")) {
+        closeNavigation(target.closest("[data-nav-link]") === null);
+      }
+    },
+    { signal },
+  );
 
-  panel.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closeNavigation();
-      return;
-    }
+  panel.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeNavigation();
+        return;
+      }
 
-    if (event.key !== "Tab") return;
+      if (event.key !== "Tab") return;
 
-    const elements = focusableElements();
-    const first = elements[0];
-    const last = elements.at(-1);
-    if (!first || !last) {
-      event.preventDefault();
-      panel.focus();
-      return;
-    }
+      const elements = focusableElements();
+      const first = elements[0];
+      const last = elements.at(-1);
+      if (!first || !last) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
 
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }, { signal });
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    },
+    { signal },
+  );
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !navigation.hidden) closeNavigation();
-  }, { signal });
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Escape" && !navigation.hidden) closeNavigation();
+    },
+    { signal },
+  );
 
-  window.matchMedia("(min-width: 900px)").addEventListener("change", (event) => {
-    if (event.matches) closeNavigation(false);
-  }, { signal });
+  window.matchMedia("(min-width: 900px)").addEventListener(
+    "change",
+    (event) => {
+      if (event.matches) closeNavigation(false);
+    },
+    { signal },
+  );
 
   cleanupActiveNavigation = () => {
     controller.abort();

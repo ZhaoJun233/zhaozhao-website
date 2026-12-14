@@ -68,9 +68,7 @@ export default {
 
     if (failures.length === 0) return;
 
-    const summary = failures
-      .map((entry) => `${entry.address} (${entry.reason})`)
-      .join("; ");
+    const summary = failures.map((entry) => `${entry.address} (${entry.reason})`).join("; ");
 
     if (failures.length === destinations.length) {
       throw new Error(`Email forwarding failed for all destinations: ${summary}`);

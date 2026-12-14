@@ -4,9 +4,7 @@ import { sortPostEntries } from "../lib/content";
 import { loadRuntimePosts, loadRuntimeProfile } from "../lib/runtime-content";
 
 export async function GET({ site }: { site: URL | undefined }) {
-  const posts = sortPostEntries(
-    (await loadRuntimePosts()).filter(({ data }) => !data.draft),
-  );
+  const posts = sortPostEntries((await loadRuntimePosts()).filter(({ data }) => !data.draft));
   const profile = await loadRuntimeProfile();
 
   return rss({

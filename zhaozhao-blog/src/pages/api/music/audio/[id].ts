@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
 import { getDatabase } from "../../../../lib/cloudflare/bindings";
 import {
-  listEnabledMusicTracks,
   type AdminMusicTrack,
+  listEnabledMusicTracks,
 } from "../../../../lib/database/music-repository";
 
 type AudioTrack = Pick<AdminMusicTrack, "id" | "neteaseSongId">;

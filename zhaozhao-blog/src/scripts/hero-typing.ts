@@ -39,7 +39,14 @@ function schedule(target: HTMLElement, delay: number): void {
 
 function typeNext(target: HTMLElement): void {
   const state = targetStates.get(target);
-  if (!state || state.phrases.length === 0 || state.offscreen || document.hidden || motionPreference.matches) return;
+  if (
+    !state ||
+    state.phrases.length === 0 ||
+    state.offscreen ||
+    document.hidden ||
+    motionPreference.matches
+  )
+    return;
 
   const phrase = state.phrases[state.phraseIndex] ?? state.phrases[0];
   state.characterIndex += state.deleting ? -1 : 1;

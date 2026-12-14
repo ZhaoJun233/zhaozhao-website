@@ -1,6 +1,6 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { spawnSync } from "node:child_process";
 
 const statePath = resolve(".wrangler/state/v3");
 rmSync(statePath, { recursive: true, force: true });
@@ -16,7 +16,14 @@ if (!existsSync(variablesPath)) {
 
 const result = spawnSync(
   process.execPath,
-  [resolve("node_modules/wrangler/bin/wrangler.js"), "d1", "migrations", "apply", "zhaozhao-blog", "--local"],
+  [
+    resolve("node_modules/wrangler/bin/wrangler.js"),
+    "d1",
+    "migrations",
+    "apply",
+    "zhaozhao-blog",
+    "--local",
+  ],
   {
     stdio: "inherit",
     env: {

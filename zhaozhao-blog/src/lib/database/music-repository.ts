@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
-import {
-  musicTrackInputSchema,
-  type MusicTrackInput,
-} from "../admin/schemas";
 import { AdminConflictError, AdminNotFoundError } from "../admin/errors";
 import { mediaUrlFromKey } from "../admin/post-images";
+import { type MusicTrackInput, musicTrackInputSchema } from "../admin/schemas";
 import type { MusicTrackRow } from "./types";
 
 interface MusicTrackJoinedRow extends MusicTrackRow {
@@ -74,31 +71,32 @@ const selectTracks = `SELECT track.*, asset.kv_key AS cover_key
   LEFT JOIN media_assets asset ON asset.id = track.cover_asset_id`;
 
 export async function listMusicTracks(database: D1Database): Promise<AdminMusicTrack[]> {
-  const { results } = await primary(database).prepare(
-    `${selectTracks} ORDER BY track.sort_order, track.title`,
-  ).all<MusicTrackJoinedRow>();
+  const { results } = await primary(database)
+    .prepare(`${selectTracks} ORDER BY track.sort_order, track.title`)
+    .all<MusicTrackJoinedRow>();
   return results.map(trackFromRow);
 }
 
 export async function listEnabledMusicTracks(database: D1Database): Promise<AdminMusicTrack[]> {
-  const { results } = await primary(database).prepare(
-    `${selectTracks} WHERE track.enabled = 1 ORDER BY track.sort_order, track.title`,
-  ).all<MusicTrackJoinedRow>();
+  const { results } = await primary(database)
+    .prepare(`${selectTracks} WHERE track.enabled = 1 ORDER BY track.sort_order, track.title`)
+    .all<MusicTrackJoinedRow>();
   return results.map(trackFromRow);
 }
 
 export async function getMusicTrack(database: D1Database, id: string): Promise<AdminMusicTrack> {
-  const row = await primary(database).prepare(
-    `${selectTracks} WHERE track.id = ?`,
-  ).bind(id).first<MusicTrackJoinedRow>();
+  const row = await primary(database)
+    .prepare(`${selectTracks} WHERE track.id = ?`)
+    .bind(id)
+    .first<MusicTrackJoinedRow>();
   if (!row) throw new AdminNotFoundError("歌曲不存在。");
   return trackFromRow(row);
 }
 
 async function nextOrder(database: D1DatabaseSession): Promise<number> {
-  const row = await database.prepare(
-    "SELECT COALESCE(MAX(sort_order), -1) + 1 AS value FROM music_tracks",
-  ).first<{ value: number }>();
+  const row = await database
+    .prepare("SELECT COALESCE(MAX(sort_order), -1) + 1 AS value FROM music_tracks")
+    .first<{ value: number }>();
   return Number(row?.value ?? 0);
 }
 
@@ -108,9 +106,10 @@ async function resolveCoverAsset(
   draftToken: string | undefined,
 ): Promise<CoverAssetRow | undefined> {
   if (!coverAssetId) return undefined;
-  const row = await primary(database).prepare(
-    "SELECT id, state, draft_token FROM media_assets WHERE id = ?",
-  ).bind(coverAssetId).first<CoverAssetRow>();
+  const row = await primary(database)
+    .prepare("SELECT id, state, draft_token FROM media_assets WHERE id = ?")
+    .bind(coverAssetId)
+    .first<CoverAssetRow>();
   if (!row) throw new AdminNotFoundError("图片不存在。");
   if (row.state !== "ready") throw new AdminConflictError("图片尚未就绪或正在删除。");
   if (row.draft_token !== null && row.draft_token !== (draftToken ?? null)) {
@@ -126,20 +125,24 @@ function queueOrphanedCoverStatements(
 ): D1PreparedStatement[] {
   if (!assetId) return [];
   return [
-    database.prepare(
-      `UPDATE media_assets SET state = 'pending_delete'
+    database
+      .prepare(
+        `UPDATE media_assets SET state = 'pending_delete'
        WHERE id = ?
          AND NOT EXISTS (SELECT 1 FROM post_asset_links WHERE asset_id = ?)
          AND NOT EXISTS (SELECT 1 FROM music_tracks WHERE cover_asset_id = ?)`,
-    ).bind(assetId, assetId, assetId),
-    database.prepare(
-      `INSERT INTO media_cleanup_jobs (asset_id, kv_key, reason, queued_at)
+      )
+      .bind(assetId, assetId, assetId),
+    database
+      .prepare(
+        `INSERT INTO media_cleanup_jobs (asset_id, kv_key, reason, queued_at)
        SELECT id, kv_key, 'manual_remove', ? FROM media_assets
        WHERE id = ? AND state = 'pending_delete'
          AND NOT EXISTS (SELECT 1 FROM post_asset_links WHERE asset_id = ?)
          AND NOT EXISTS (SELECT 1 FROM music_tracks WHERE cover_asset_id = ?)
        ON CONFLICT(asset_id) DO NOTHING`,
-    ).bind(timestamp, assetId, assetId, assetId),
+      )
+      .bind(timestamp, assetId, assetId, assetId),
   ];
 }
 
@@ -154,18 +157,36 @@ export async function createMusicTrack(
   const cover = await resolveCoverAsset(database, value.coverAssetId, value.draftToken);
   try {
     await database.batch([
-      session.prepare(
-      `INSERT INTO music_tracks
+      session
+        .prepare(
+          `INSERT INTO music_tracks
        (id, title, artist, netease_song_id, audio_url, cover_asset_id, note,
         sort_order, enabled, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(id, value.title, value.artist, value.neteaseSongId, value.audioUrl ?? null,
-        cover?.id ?? null, value.note ?? null, await nextOrder(session), value.enabled ? 1 : 0,
-        timestamp, timestamp),
-      ...(cover && value.draftToken ? [database.prepare(
-        `UPDATE media_assets SET draft_token = NULL
+        )
+        .bind(
+          id,
+          value.title,
+          value.artist,
+          value.neteaseSongId,
+          value.audioUrl ?? null,
+          cover?.id ?? null,
+          value.note ?? null,
+          await nextOrder(session),
+          value.enabled ? 1 : 0,
+          timestamp,
+          timestamp,
+        ),
+      ...(cover && value.draftToken
+        ? [
+            database
+              .prepare(
+                `UPDATE media_assets SET draft_token = NULL
          WHERE id = ? AND draft_token = ? AND state = 'ready'`,
-      ).bind(cover.id, value.draftToken)] : []),
+              )
+              .bind(cover.id, value.draftToken),
+          ]
+        : []),
     ]);
   } catch (error) {
     if (isConstraintError(error)) {
@@ -188,15 +209,32 @@ export async function updateMusicTrack(
   const replacedCoverId = current.coverAssetId !== cover?.id ? current.coverAssetId : undefined;
   try {
     await database.batch([
-      database.prepare(
-        `UPDATE music_tracks SET title = ?, artist = ?, netease_song_id = ?,
+      database
+        .prepare(
+          `UPDATE music_tracks SET title = ?, artist = ?, netease_song_id = ?,
          audio_url = ?, cover_asset_id = ?, note = ?, enabled = ?, updated_at = ? WHERE id = ?`,
-      ).bind(value.title, value.artist, value.neteaseSongId, value.audioUrl ?? null,
-        cover?.id ?? null, value.note ?? null, value.enabled ? 1 : 0, timestamp, id),
-      ...(cover && value.draftToken ? [database.prepare(
-        `UPDATE media_assets SET draft_token = NULL
+        )
+        .bind(
+          value.title,
+          value.artist,
+          value.neteaseSongId,
+          value.audioUrl ?? null,
+          cover?.id ?? null,
+          value.note ?? null,
+          value.enabled ? 1 : 0,
+          timestamp,
+          id,
+        ),
+      ...(cover && value.draftToken
+        ? [
+            database
+              .prepare(
+                `UPDATE media_assets SET draft_token = NULL
          WHERE id = ? AND draft_token = ? AND state = 'ready'`,
-      ).bind(cover.id, value.draftToken)] : []),
+              )
+              .bind(cover.id, value.draftToken),
+          ]
+        : []),
       ...queueOrphanedCoverStatements(database, replacedCoverId, timestamp),
     ]);
   } catch (error) {
@@ -226,8 +264,12 @@ export async function orderMusicTracks(
   if (ids.length !== current.length || [...ids].sort().some((id, index) => id !== current[index])) {
     throw new AdminConflictError("排序列表必须包含全部歌曲。");
   }
-  await database.batch(ids.map((id, index) => database.prepare(
-    "UPDATE music_tracks SET sort_order = ?, updated_at = ? WHERE id = ?",
-  ).bind(index, new Date().toISOString(), id)));
+  await database.batch(
+    ids.map((id, index) =>
+      database
+        .prepare("UPDATE music_tracks SET sort_order = ?, updated_at = ? WHERE id = ?")
+        .bind(index, new Date().toISOString(), id),
+    ),
+  );
   return listMusicTracks(database);
 }

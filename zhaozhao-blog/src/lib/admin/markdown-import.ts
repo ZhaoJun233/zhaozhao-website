@@ -1,15 +1,17 @@
 import { basename, extname } from "node:path";
 import matter from "gray-matter";
-import { postInputSchema, type PostInput } from "./schemas";
-import { AdminHttpError } from "./http";
 import { taxonomySlug } from "../slug";
+import { AdminHttpError } from "./http";
+import { type PostInput, postInputSchema } from "./schemas";
 
 export const maxMarkdownImportBytes = 2 * 1024 * 1024;
 
 export function findRelativeMarkdownImages(body: string): string[] {
   const images: string[] = [];
   const seen = new Set<string>();
-  for (const match of body.matchAll(/!\[[^\]]*\]\((?:<)?([^\s)>]+)(?:>)?(?:\s+['"][^'"]*['"])?\)/g)) {
+  for (const match of body.matchAll(
+    /!\[[^\]]*\]\((?:<)?([^\s)>]+)(?:>)?(?:\s+['"][^'"]*['"])?\)/g,
+  )) {
     const url = match[1];
     if (url && !/^(?:\/|https?:\/\/|data:)/i.test(url) && !seen.has(url)) {
       seen.add(url);
@@ -33,7 +35,11 @@ function boolean(value: unknown, fallback: boolean): boolean {
 }
 
 function tags(value: unknown): string[] {
-  const items = Array.isArray(value) ? value : typeof value === "string" ? value.split(/[,，\n]/) : [];
+  const items = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/[,，\n]/)
+      : [];
   return items.map(text).filter((item): item is string => Boolean(item));
 }
 
@@ -44,10 +50,10 @@ export function parseMarkdownPostImport(
 ): PostInput {
   const extension = extname(filename).toLowerCase();
   if (![".md", ".markdown"].includes(extension)) {
-    throw new AdminHttpError(415, "只支持 .md 或 .markdown 文件。" );
+    throw new AdminHttpError(415, "只支持 .md 或 .markdown 文件。");
   }
   if (new TextEncoder().encode(source).byteLength > maxMarkdownImportBytes) {
-    throw new AdminHttpError(413, "Markdown 文件不能超过 2 MiB。" );
+    throw new AdminHttpError(413, "Markdown 文件不能超过 2 MiB。");
   }
 
   const parsed = matter(source);
@@ -55,7 +61,7 @@ export function parseMarkdownPostImport(
   const rawSlug = text(data.slug) ?? basename(filename, extension);
   const normalizedSlug = taxonomySlug(rawSlug);
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug)) {
-    throw new AdminHttpError(422, "文件名不能生成有效 Slug，请在 frontmatter 中填写英文 slug。" );
+    throw new AdminHttpError(422, "文件名不能生成有效 Slug，请在 frontmatter 中填写英文 slug。");
   }
   const categoryValue = Array.isArray(data.category) ? data.category[0] : data.category;
 
@@ -65,7 +71,7 @@ export function parseMarkdownPostImport(
     description: text(data.description) ?? text(data.summary) ?? "",
     body: parsed.content,
     publishedAt: data.publishedAt ?? data.date ?? data.pubDate ?? now,
-    ...(data.updatedAt ?? data.updated ?? data.lastmod
+    ...((data.updatedAt ?? data.updated ?? data.lastmod)
       ? { updatedAt: data.updatedAt ?? data.updated ?? data.lastmod }
       : {}),
     draft: boolean(data.draft, true),

@@ -27,7 +27,7 @@ export async function verifyTurnstileToken(
       }),
     });
     if (!response.ok) return false;
-    const result = await response.json() as TurnstileSiteverifyResult;
+    const result = (await response.json()) as TurnstileSiteverifyResult;
     return result.success === true;
   } catch {
     return false;

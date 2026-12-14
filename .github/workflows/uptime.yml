@@ -1,0 +1,127 @@
+name: Uptime Monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: uptime-monitor
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Probe zhao233.xyz health
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deep health endpoint
+        id: probe
+        shell: bash
+        run: |
+          endpoint="https://zhao233.xyz/api/health?deep=1"
+          ok="false"
+          status_code="000"
+          body=""
+          for attempt in 1 2 3; do
+            tmp_file=$(mktemp)
+            status_code=$(curl -sS --max-time 15 -o "$tmp_file" -w "%{http_code}" "$endpoint" || echo "000")
+            body=$(cat "$tmp_file" 2>/dev/null || true)
+            rm -f "$tmp_file"
+            if [ "$status_code" = "200" ] && echo "$body" | grep -q '"status":"ok"'; then
+              ok="true"
+              break
+            fi
+            sleep 5
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "status_code=$status_code" >> "$GITHUB_OUTPUT"
+          {
+            echo "body<<EOF"
+            echo "${body:0:500}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Sync incident issue state
+        uses: actions/github-script@v7
+        env:
+          PROBE_OK: ${{ steps.probe.outputs.ok }}
+          PROBE_STATUS: ${{ steps.probe.outputs.status_code }}
+          PROBE_BODY: ${{ steps.probe.outputs.body }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const title = "[Uptime] zhao233.xyz 健康检查异常";
+            const label = "uptime-incident";
+            const ok = process.env.PROBE_OK === "true";
+            const status = process.env.PROBE_STATUS || "000";
+            const body = process.env.PROBE_BODY || "(empty)";
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const now = new Date().toISOString();
+
+            const issues = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: "open",
+              labels: label,
+              per_page: 10,
+            });
+            const existing = issues.data.find((issue) => issue.title === title);
+
+            if (!ok) {
+              try {
+                await github.rest.issues.createLabel({
+                  owner,
+                  repo,
+                  name: label,
+                  color: "d93f0b",
+                  description: "Automated uptime monitoring incident",
+                });
+              } catch (error) {
+                if (error.status !== 422) throw error;
+              }
+
+              const details = [
+                `探测时间：\`${now}\``,
+                `目标接口：\`https://zhao233.xyz/api/health?deep=1\``,
+                `HTTP 状态码：\`${status}\``,
+                `响应摘要：`,
+                "```json",
+                body,
+                "```",
+                `运行记录：${runUrl}`,
+              ].join("\n");
+
+              if (existing) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: existing.number,
+                  body: `仍处于异常状态：\n\n${details}`,
+                });
+              } else {
+                await github.rest.issues.create({
+                  owner,
+                  repo,
+                  title,
+                  labels: [label],
+                  body: `线上深度健康检查连续 3 次探测失败：\n\n${details}`,
+                });
+              }
+              core.setFailed(`Health check failed with HTTP ${status}`);
+            } else if (existing) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: existing.number,
+                body: `服务已恢复正常（\`${now}\`，HTTP \`${status}\`）。\n运行记录：${runUrl}`,
+              });
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: existing.number,
+                state: "closed",
+              });
+            }

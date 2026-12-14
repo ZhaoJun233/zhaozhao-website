@@ -7,10 +7,7 @@ const normalizedText = z
   .string()
   .transform((value) => value.normalize("NFKC").trim())
   .pipe(z.string().min(1));
-const contentDate = z.union([
-  z.date(),
-  z.string().trim().min(1).pipe(z.coerce.date()),
-]);
+const contentDate = z.union([z.date(), z.string().trim().min(1).pipe(z.coerce.date())]);
 const httpUrl = z.url({ protocol: /^https?$/ });
 
 function normalizedUniqueTags(maximum: number) {

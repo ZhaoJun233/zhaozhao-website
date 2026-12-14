@@ -51,13 +51,16 @@ describe("weather API", () => {
       }
       return weatherUpstream();
     });
-    const request = withCf(new Request("https://blog.example/api/weather", {
-      headers: { "CF-Connecting-IP": "203.0.113.8" },
-    }), {
-      latitude: "35.6764",
-      longitude: "139.6500",
-      city: "Tokyo",
-    });
+    const request = withCf(
+      new Request("https://blog.example/api/weather", {
+        headers: { "CF-Connecting-IP": "203.0.113.8" },
+      }),
+      {
+        latitude: "35.6764",
+        longitude: "139.6500",
+        city: "Tokyo",
+      },
+    );
 
     const response = await createWeatherRoute({
       fetcher: fetcher as typeof fetch,
@@ -97,9 +100,7 @@ describe("weather API", () => {
       }
       return weatherUpstream();
     });
-    const request = new Request(
-      "https://blog.example/api/weather?lat=31.1837&lon=121.4365",
-    );
+    const request = new Request("https://blog.example/api/weather?lat=31.1837&lon=121.4365");
 
     const response = await createWeatherRoute({
       fetcher: fetcher as typeof fetch,
@@ -122,13 +123,16 @@ describe("weather API", () => {
       }
       return weatherUpstream();
     });
-    const request = withCf(new Request("https://blog.example/api/weather", {
-      headers: { "CF-Connecting-IP": "203.0.113.8" },
-    }), {
-      latitude: "30.2741",
-      longitude: "120.1551",
-      city: "杭州",
-    });
+    const request = withCf(
+      new Request("https://blog.example/api/weather", {
+        headers: { "CF-Connecting-IP": "203.0.113.8" },
+      }),
+      {
+        latitude: "30.2741",
+        longitude: "120.1551",
+        city: "杭州",
+      },
+    );
 
     const response = await createWeatherRoute({
       fetcher: fetcher as typeof fetch,
@@ -274,8 +278,7 @@ describe("weather API", () => {
     const secondResponse = await route({ request: second } as never);
     expect(secondResponse.status).toBe(200);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(new URL(fetched[0]!).searchParams.get("latitude"))
-      .toBe("30.2741");
+    expect(new URL(fetched[0]!).searchParams.get("latitude")).toBe("30.2741");
     expect((await secondResponse.json()).data.area).toBe("杭州");
   });
 
