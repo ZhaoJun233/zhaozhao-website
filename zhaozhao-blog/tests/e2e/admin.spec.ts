@@ -926,3 +926,60 @@ test("simplified post authoring supports plain Chinese Markdown import, auto ima
     );
   }
 });
+
+test("uploaded project cover displays on home, projects index, and project detail", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-1440", "数据库写入流程只执行一次。");
+  const unique = `${Date.now()}-${testInfo.retry}`;
+  const projectTitle = `封面项目测试 ${unique}`;
+  let projectId = "";
+  let projectSlug = "";
+
+  try {
+    await loginAsAdministrator(page);
+    await page.goto("/admin/projects/");
+    await page.getByRole("button", { name: "新建项目" }).click();
+    await page.getByLabel("标题").fill(projectTitle);
+    await page.getByLabel("摘要").fill("验证上传的项目封面在前台三处正常展示。");
+    await page.getByLabel("标签").fill("测试, 封面");
+    await page.getByLabel("Markdown 正文").fill("项目封面展示测试正文。");
+    await page.locator("[data-record-cover-upload]").setInputFiles("tests/fixtures/post-cover.png");
+    const coverImg = page.locator("[data-record-cover-image]");
+    await expect(coverImg).toBeVisible();
+    const coverUrl = await coverImg.getAttribute("src");
+    expect(coverUrl).toMatch(/^\/media\/uploads\/.+\/$/);
+
+    await page.getByLabel("首页精选").check();
+    await page.getByRole("button", { name: "保存项目" }).click();
+    const row = page.locator("tr").filter({ hasText: projectTitle });
+    await expect(row).toBeVisible();
+    projectId = (await row.getAttribute("data-record-id")) ?? "";
+    const rowText = (await row.textContent()) ?? "";
+    projectSlug = rowText.match(/\/([a-z0-9-]+)\//)?.[1] ?? "";
+    expect(projectSlug).not.toBe("");
+
+    await page.goto("/");
+    const homeCover = page.getByAltText(`${projectTitle} 封面`);
+    await expect(homeCover).toBeVisible();
+    await expect(homeCover).toHaveAttribute("src", coverUrl!);
+
+    await page.goto("/projects/");
+    const listCover = page.getByAltText(`${projectTitle} 封面`);
+    await expect(listCover).toBeVisible();
+    await expect(listCover).toHaveAttribute("src", coverUrl!);
+
+    await page.goto(`/projects/${projectSlug}/`);
+    const detailCover = page.getByAltText(`${projectTitle} 封面`);
+    await expect(detailCover).toBeVisible();
+    await expect(detailCover).toHaveAttribute("src", coverUrl!);
+    await expect(detailCover).toHaveCSS("object-fit", "contain");
+  } finally {
+    if (projectId) {
+      const origin = page.url().startsWith("http")
+        ? new URL(page.url()).origin
+        : "http://127.0.0.1:4322";
+      await page.request.delete(`/api/admin/projects/${projectId}/`, { headers: { origin } });
+    }
+  }
+});

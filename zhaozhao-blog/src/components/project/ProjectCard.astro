@@ -28,6 +28,16 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
   data-project-status={project.data.status}
   aria-labelledby={`project-title-${index}`}
 >
+  {project.data.coverUrl && (
+    <div class="project-card__media">
+      <img
+        src={project.data.coverUrl}
+        alt={`${project.data.title} 封面`}
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+  )}
   <header class="project-card__topline">
     <span class:list={["project-card__status", `project-card__status--${project.data.status}`]}>
       <i aria-hidden="true"></i>
@@ -88,6 +98,29 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
     border-color: var(--color-border-accent);
     box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
+  }
+
+  .project-card__media {
+    margin-block-end: 1.05rem;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-soft);
+  }
+
+  .project-card__media img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: transform var(--transition-base);
+  }
+
+  .project-card:hover .project-card__media img,
+  .project-card:has(h2 a:hover) .project-card__media img {
+    transform: scale(1.025);
   }
 
   .project-card__topline {
@@ -252,6 +285,7 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
 
   @media (prefers-reduced-motion: reduce) {
     .project-card,
+    .project-card__media img,
     h2 a,
     .project-card__detail,
     .project-card__external a {
@@ -259,7 +293,9 @@ const dateLabel = new Intl.DateTimeFormat(siteConfig.locale, {
     }
 
     .project-card:hover,
-    .project-card:has(h2 a:hover) {
+    .project-card:has(h2 a:hover),
+    .project-card:hover .project-card__media img,
+    .project-card:has(h2 a:hover) .project-card__media img {
       transform: none;
     }
   }
