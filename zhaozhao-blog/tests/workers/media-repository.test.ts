@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
 import { env } from "cloudflare:workers";
+import { describe, expect, it, vi } from "vitest";
 import { ADMIN_SESSION_COOKIE, createAdminSession } from "../../src/lib/admin/auth";
 import { storeAdminMedia } from "../../src/lib/cloudflare/media";
 import { backfillPostMedia, runMediaCleanup } from "../../src/lib/cloudflare/post-media";
@@ -20,9 +20,9 @@ import {
   listPostAssets,
   markMediaReady,
   previewPostDelete,
+  queueDraftCleanup,
   queueExpiredDraftCleanup,
   queuePostDelete,
-  queueDraftCleanup,
   removePostAsset,
   resolvePostAssetSync,
   syncPostAssetLinks,
@@ -83,26 +83,20 @@ function databaseWithBeforeBatch(operation: () => Promise<void>): D1Database {
   } as D1Database;
 }
 
-async function insertReadyAssets(
-  count: number,
-  prefix: string,
-  assetDraftToken?: string,
-) {
+async function insertReadyAssets(count: number, prefix: string, assetDraftToken?: string) {
   const assets = Array.from({ length: count }, (_, index) => ({
     id: `00000000-0000-4000-8000-${index.toString().padStart(12, "0")}`,
     key: `uploads/2026/07/${prefix}-${index}.png`,
   }));
-  await env.DB.batch(assets.map(({ id, key }) => env.DB.prepare(
-    `INSERT INTO media_assets
+  await env.DB.batch(
+    assets.map(({ id, key }) =>
+      env.DB.prepare(
+        `INSERT INTO media_assets
      (id, kv_key, original_name, content_type, size_bytes, state, draft_token, created_at)
      VALUES (?, ?, ?, 'image/png', 4, 'ready', ?, ?)`,
-  ).bind(
-    id,
-    key,
-    `${prefix}.png`,
-    assetDraftToken ?? null,
-    "2026-07-17T00:00:00.000Z",
-  )));
+      ).bind(id, key, `${prefix}.png`, assetDraftToken ?? null, "2026-07-17T00:00:00.000Z"),
+    ),
+  );
   return assets;
 }
 
@@ -113,9 +107,7 @@ describe("article media schema", () => {
     await expect(listPostAssets(env.DB, missingId)).rejects.toBeInstanceOf(AdminNotFoundError);
     await expect(previewPostDelete(env.DB, missingId)).rejects.toBeInstanceOf(AdminNotFoundError);
 
-    const { GET: listAssets } = await import(
-      "../../src/pages/api/admin/posts/[id]/assets/index"
-    );
+    const { GET: listAssets } = await import("../../src/pages/api/admin/posts/[id]/assets/index");
     const { GET: deletePreview } = await import(
       "../../src/pages/api/admin/posts/[id]/delete-preview"
     );
@@ -205,7 +197,7 @@ describe("article media schema", () => {
         request: await adminRequest("/api/admin/post-assets/backfill/", "POST"),
       } as never);
       expect(response.status).toBe(200);
-      const payload = await response.json() as {
+      const payload = (await response.json()) as {
         data: { registered: number; linked: number; missing: string[]; done: boolean };
       };
       registered += payload.data.registered;
@@ -255,14 +247,18 @@ describe("article media schema", () => {
         if (!raced) {
           raced = true;
           await env.DB.prepare("UPDATE posts SET body = ? WHERE id = ?")
-            .bind(`![next](${nextMedia.url})`, post.id).run();
+            .bind(`![next](${nextMedia.url})`, post.id)
+            .run();
         }
         return env.DB.batch<T>(statements);
       },
     } as D1Database;
 
-    expect(await backfillPostMedia(racingDatabase, env.MEDIA, { batchSize: 3 }))
-      .toMatchObject({ done: false, registered: 0, linked: 0 });
+    expect(await backfillPostMedia(racingDatabase, env.MEDIA, { batchSize: 3 })).toMatchObject({
+      done: false,
+      registered: 0,
+      linked: 0,
+    });
     expect(await listPostAssets(env.DB, post.id)).toEqual([]);
     expect(batchSizes.every((size) => size <= 50)).toBe(true);
 
@@ -345,10 +341,12 @@ describe("article media schema", () => {
       linked: 0,
       missing: ["uploads/2026/07/backfill-missing.png"],
     });
-    expect(await listPostAssets(env.DB, emptyPost.id)).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: shared.id, usages: ["library"] }),
-      expect.objectContaining({ id: retained.id, usages: ["library"] }),
-    ]));
+    expect(await listPostAssets(env.DB, emptyPost.id)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: shared.id, usages: ["library"] }),
+        expect.objectContaining({ id: retained.id, usages: ["library"] }),
+      ]),
+    );
     expect(await listPostAssets(env.DB, missingPost.id)).toEqual([
       expect.objectContaining({ id: stale.id, usages: ["library"] }),
     ]);
@@ -362,8 +360,9 @@ describe("article media schema", () => {
       linked: 0,
       missing: ["uploads/2026/07/backfill-missing.png"],
     });
-    expect((await listPostAssets(env.DB, emptyPost.id)).find(({ id }) => id === retained.id))
-      .toMatchObject({ usages: ["library"] });
+    expect(
+      (await listPostAssets(env.DB, emptyPost.id)).find(({ id }) => id === retained.id),
+    ).toMatchObject({ usages: ["library"] });
   });
 
   it("uploads an article image through the authenticated asset API", async () => {
@@ -377,7 +376,7 @@ describe("article media schema", () => {
     } as never);
 
     expect(response.status).toBe(200);
-    const payload = await response.json() as {
+    const payload = (await response.json()) as {
       data: { asset: { id: string; key: string } };
     };
     expect(payload.data.asset).toMatchObject({
@@ -410,17 +409,24 @@ describe("article media schema", () => {
       } as never);
 
       expect(response.status).toBe(200);
-      const payload = await response.json() as { data: { asset: { id: string; key: string } } };
-      expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-        .bind(payload.data.asset.id).first()).toEqual({ state: "ready" });
-      expect((await listPostAssets(env.DB, post.id)).map(({ id }) => id))
-        .toContain(payload.data.asset.id);
+      const payload = (await response.json()) as { data: { asset: { id: string; key: string } } };
+      expect(
+        await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
+          .bind(payload.data.asset.id)
+          .first(),
+      ).toEqual({ state: "ready" });
+      expect((await listPostAssets(env.DB, post.id)).map(({ id }) => id)).toContain(
+        payload.data.asset.id,
+      );
       expect(await env.MEDIA.get(payload.data.asset.key, "arrayBuffer")).not.toBeNull();
-      expect((await listMediaCleanupJobs(env.DB)).map(({ asset_id }) => asset_id))
-        .toEqual([stale.id]);
-      expect(log).toHaveBeenCalledWith(expect.objectContaining({
-        message: "cleanup queue read unavailable",
-      }));
+      expect((await listMediaCleanupJobs(env.DB)).map(({ asset_id }) => asset_id)).toEqual([
+        stale.id,
+      ]);
+      expect(log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "cleanup queue read unavailable",
+        }),
+      );
     } finally {
       log.mockRestore();
     }
@@ -438,8 +444,11 @@ describe("article media schema", () => {
     } as never);
 
     expect(response.status).toBe(404);
-    expect(await env.DB.prepare("SELECT id FROM media_assets WHERE original_name = ?")
-      .bind("missing-owner.png").first()).toBeNull();
+    expect(
+      await env.DB.prepare("SELECT id FROM media_assets WHERE original_name = ?")
+        .bind("missing-owner.png")
+        .first(),
+    ).toBeNull();
     expect(await listUploadKeys()).toEqual(beforeKeys);
   });
 
@@ -510,18 +519,16 @@ describe("article media schema", () => {
     await env.MEDIA.put(asset!.key, "image");
 
     const response = await DELETE({
-      request: await adminRequest(
-        `/api/admin/posts/${post.id}/assets/${asset!.id}/`,
-        "DELETE",
-      ),
+      request: await adminRequest(`/api/admin/posts/${post.id}/assets/${asset!.id}/`, "DELETE"),
       params: { id: post.id, assetId: asset!.id },
     } as never);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ data: { removed: true } });
     expect(await env.MEDIA.get(asset!.key, "arrayBuffer")).toBeNull();
-    expect(await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?")
-      .bind(asset!.id).first()).toBeNull();
+    expect(
+      await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?").bind(asset!.id).first(),
+    ).toBeNull();
   });
 
   it("keeps a committed removal successful when eager cleanup infrastructure fails", async () => {
@@ -539,24 +546,25 @@ describe("article media schema", () => {
 
     try {
       const response = await createPostAssetRemovalRoute(cleanupFailureAccountingFailure)({
-        request: await adminRequest(
-          `/api/admin/posts/${post.id}/assets/${asset!.id}/`,
-          "DELETE",
-        ),
+        request: await adminRequest(`/api/admin/posts/${post.id}/assets/${asset!.id}/`, "DELETE"),
         params: { id: post.id, assetId: asset!.id },
       } as never);
 
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ data: { removed: true } });
-      expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-        .bind(asset!.id).first()).toEqual({ state: "pending_delete" });
+      expect(
+        await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?").bind(asset!.id).first(),
+      ).toEqual({ state: "pending_delete" });
       expect(await listPostAssets(env.DB, post.id)).toEqual([]);
-      expect((await listMediaCleanupJobs(env.DB)).map(({ asset_id }) => asset_id))
-        .toEqual([asset!.id]);
+      expect((await listMediaCleanupJobs(env.DB)).map(({ asset_id }) => asset_id)).toEqual([
+        asset!.id,
+      ]);
       expect(await env.MEDIA.get(asset!.key, "arrayBuffer")).not.toBeNull();
-      expect(log).toHaveBeenCalledWith(expect.objectContaining({
-        message: "cleanup failure accounting unavailable",
-      }));
+      expect(log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "cleanup failure accounting unavailable",
+        }),
+      );
     } finally {
       log.mockRestore();
     }
@@ -581,8 +589,9 @@ describe("article media schema", () => {
 
     expect(response.status).toBe(200);
     expect(await env.MEDIA.get(asset.key, "arrayBuffer")).toBeNull();
-    expect(await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?")
-      .bind(asset.id).first()).toBeNull();
+    expect(
+      await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?").bind(asset.id).first(),
+    ).toBeNull();
   });
 
   it("keeps a committed draft cancellation successful when eager cleanup infrastructure fails", async () => {
@@ -608,14 +617,18 @@ describe("article media schema", () => {
 
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ data: { cancelled: true, cleanupPending: 1 } });
-      expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-        .bind(asset.id).first()).toEqual({ state: "pending_delete" });
-      expect((await listMediaCleanupJobs(env.DB)).map(({ asset_id }) => asset_id))
-        .toEqual([asset.id]);
+      expect(
+        await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?").bind(asset.id).first(),
+      ).toEqual({ state: "pending_delete" });
+      expect((await listMediaCleanupJobs(env.DB)).map(({ asset_id }) => asset_id)).toEqual([
+        asset.id,
+      ]);
       expect(await env.MEDIA.get(asset.key, "arrayBuffer")).not.toBeNull();
-      expect(log).toHaveBeenCalledWith(expect.objectContaining({
-        message: "cleanup queue read unavailable",
-      }));
+      expect(log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "cleanup queue read unavailable",
+        }),
+      );
     } finally {
       log.mockRestore();
     }
@@ -703,16 +716,21 @@ describe("article media schema", () => {
           cleanupPending: 1,
         },
       });
-      expect(await env.DB.prepare("SELECT id FROM posts WHERE id = ?")
-        .bind(post.id).first()).toBeNull();
-      expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-        .bind(asset!.id).first()).toEqual({ state: "pending_delete" });
-      expect((await listMediaCleanupJobs(env.DB)).map(({ asset_id }) => asset_id))
-        .toEqual([asset!.id]);
+      expect(
+        await env.DB.prepare("SELECT id FROM posts WHERE id = ?").bind(post.id).first(),
+      ).toBeNull();
+      expect(
+        await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?").bind(asset!.id).first(),
+      ).toEqual({ state: "pending_delete" });
+      expect((await listMediaCleanupJobs(env.DB)).map(({ asset_id }) => asset_id)).toEqual([
+        asset!.id,
+      ]);
       expect(await env.MEDIA.get(asset!.key, "arrayBuffer")).not.toBeNull();
-      expect(log).toHaveBeenCalledWith(expect.objectContaining({
-        message: "cleanup failure accounting unavailable",
-      }));
+      expect(log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "cleanup failure accounting unavailable",
+        }),
+      );
     } finally {
       log.mockRestore();
     }
@@ -772,12 +790,13 @@ describe("article media schema", () => {
     await markMediaReady(env.DB, ready.id);
 
     await discardMediaUpload(env.DB, uploading.id);
-    expect(await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?")
-      .bind(uploading.id).first()).toBeNull();
-    await expect(discardMediaUpload(env.DB, ready.id))
-      .rejects.toBeInstanceOf(AdminConflictError);
-    expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-      .bind(ready.id).first()).toEqual({ state: "ready" });
+    expect(
+      await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?").bind(uploading.id).first(),
+    ).toBeNull();
+    await expect(discardMediaUpload(env.DB, ready.id)).rejects.toBeInstanceOf(AdminConflictError);
+    expect(
+      await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?").bind(ready.id).first(),
+    ).toEqual({ state: "ready" });
   });
 
   it("attaches a ready upload directly to its owning post", async () => {
@@ -869,11 +888,13 @@ describe("article media schema", () => {
       failed: 0,
     });
     expect(await env.MEDIA.get(exclusive.key, "arrayBuffer")).toBeNull();
-    expect(await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?")
-      .bind(exclusive.id).first()).toBeNull();
+    expect(
+      await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?").bind(exclusive.id).first(),
+    ).toBeNull();
     expect(await env.MEDIA.get(shared.key, "arrayBuffer")).not.toBeNull();
-    expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-      .bind(shared.id).first()).toEqual({ state: "ready" });
+    expect(
+      await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?").bind(shared.id).first(),
+    ).toEqual({ state: "ready" });
     expect((await listPostAssets(env.DB, second.id)).map(({ id }) => id)).toEqual([shared.id]);
   });
 
@@ -891,7 +912,9 @@ describe("article media schema", () => {
       await env.DB.prepare(
         `INSERT INTO post_asset_links (post_id, asset_id, usage, sort_order, created_at)
          VALUES (?, ?, 'library', 0, ?)`,
-      ).bind(second.id, asset!.id, new Date().toISOString()).run();
+      )
+        .bind(second.id, asset!.id, new Date().toISOString())
+        .run();
     });
 
     expect(await queuePostDelete(database, first.id)).toEqual({
@@ -905,8 +928,9 @@ describe("article media schema", () => {
       id: asset!.id,
       sharedBy: 0,
     });
-    expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-      .bind(asset!.id).first()).toEqual({ state: "ready" });
+    expect(
+      await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?").bind(asset!.id).first(),
+    ).toEqual({ state: "ready" });
   });
 
   it("queues and advances cleanup after the final library link is removed", async () => {
@@ -938,8 +962,9 @@ describe("article media schema", () => {
 
     await completeMediaCleanup(env.DB, asset.id);
     expect(await listMediaCleanupJobs(env.DB)).toEqual([]);
-    expect(await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?")
-      .bind(asset.id).first()).toBeNull();
+    expect(
+      await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?").bind(asset.id).first(),
+    ).toBeNull();
   });
 
   it("queues failed uploads and abandoned draft assets", async () => {
@@ -978,16 +1003,8 @@ describe("article media schema", () => {
     await markMediaReady(env.DB, asset.id);
     await queueDraftCleanup(env.DB, draftToken, "draft_cancelled");
 
-    const first = await claimMediaCleanupJobs(
-      env.DB,
-      5,
-      new Date("2026-07-17T01:00:00.000Z"),
-    );
-    const competing = await claimMediaCleanupJobs(
-      env.DB,
-      5,
-      new Date("2026-07-17T01:00:01.000Z"),
-    );
+    const first = await claimMediaCleanupJobs(env.DB, 5, new Date("2026-07-17T01:00:00.000Z"));
+    const competing = await claimMediaCleanupJobs(env.DB, 5, new Date("2026-07-17T01:00:01.000Z"));
     expect(first).toHaveLength(1);
     expect(first[0]).toMatchObject({ asset_id: asset.id, claim_generation: 1 });
     expect(competing).toEqual([]);
@@ -999,11 +1016,7 @@ describe("article media schema", () => {
       first[0]!.claim_generation,
       "temporary failure",
     );
-    const second = await claimMediaCleanupJobs(
-      env.DB,
-      5,
-      new Date("2026-07-17T01:00:02.000Z"),
-    );
+    const second = await claimMediaCleanupJobs(env.DB, 5, new Date("2026-07-17T01:00:02.000Z"));
     expect(second).toHaveLength(1);
     expect(second[0]).toMatchObject({
       asset_id: asset.id,
@@ -1039,27 +1052,20 @@ describe("article media schema", () => {
     });
     await markMediaReady(env.DB, asset.id);
     await queueDraftCleanup(env.DB, draftToken, "draft_cancelled");
-    const [claim] = await claimMediaCleanupJobs(
-      env.DB,
-      1,
-      new Date("2026-07-17T01:00:00.000Z"),
-    );
+    const [claim] = await claimMediaCleanupJobs(env.DB, 1, new Date("2026-07-17T01:00:00.000Z"));
 
     const result = await backfillPostMedia(env.DB, env.MEDIA, { batchSize: 10 });
     expect(result.done).toBe(false);
     expect(await listPostAssets(env.DB, post.id)).toEqual([]);
-    expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-      .bind(asset.id).first()).toEqual({ state: "pending_delete" });
+    expect(
+      await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?").bind(asset.id).first(),
+    ).toEqual({ state: "pending_delete" });
 
     await env.MEDIA.delete(asset.key);
-    await completeMediaCleanup(
-      env.DB,
-      asset.id,
-      claim!.claim_token!,
-      claim!.claim_generation,
-    );
-    expect(await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?")
-      .bind(asset.id).first()).toBeNull();
+    await completeMediaCleanup(env.DB, asset.id, claim!.claim_token!, claim!.claim_generation);
+    expect(
+      await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?").bind(asset.id).first(),
+    ).toBeNull();
     expect(await listPostAssets(env.DB, post.id)).toEqual([]);
   });
 
@@ -1091,9 +1097,9 @@ describe("article media schema", () => {
       markMediaReady(env.DB, fresh.id),
       markMediaReady(env.DB, linked.id),
     ]);
-    await env.DB.prepare(
-      "UPDATE media_assets SET created_at = ? WHERE id IN (?, ?)",
-    ).bind("2026-07-15T00:00:00.000Z", expired.id, linked.id).run();
+    await env.DB.prepare("UPDATE media_assets SET created_at = ? WHERE id IN (?, ?)")
+      .bind("2026-07-15T00:00:00.000Z", expired.id, linked.id)
+      .run();
     await syncPostAssetLinks(env.DB, linkedPost.id, {
       draftToken: "33333333-3333-4333-8333-333333333333",
       retainedAssetIds: [linked.id],
@@ -1112,12 +1118,9 @@ describe("article media schema", () => {
       { asset_id: expired.id, reason: "draft_expired" },
     ]);
 
-    expect(await runMediaCleanup(
-      env.DB,
-      env.MEDIA,
-      5,
-      new Date("2026-07-17T00:00:00.000Z"),
-    )).toEqual({ completed: 1, failed: 0 });
+    expect(
+      await runMediaCleanup(env.DB, env.MEDIA, 5, new Date("2026-07-17T00:00:00.000Z")),
+    ).toEqual({ completed: 1, failed: 0 });
     expect(await env.MEDIA.get(expired.key, "arrayBuffer")).toBeNull();
     expect(await env.MEDIA.get(fresh.key, "arrayBuffer")).not.toBeNull();
     expect(await env.MEDIA.get(linked.key, "arrayBuffer")).not.toBeNull();
@@ -1133,20 +1136,25 @@ describe("article media schema", () => {
       draftToken,
     });
 
-    await expect(syncPostAssetLinks(env.DB, post.id, {
-      draftToken,
-      retainedAssetIds: [uploading.id],
-      inlineKeys: [],
-    })).rejects.toBeInstanceOf(AdminConflictError);
+    await expect(
+      syncPostAssetLinks(env.DB, post.id, {
+        draftToken,
+        retainedAssetIds: [uploading.id],
+        inlineKeys: [],
+      }),
+    ).rejects.toBeInstanceOf(AdminConflictError);
 
     await markMediaReady(env.DB, uploading.id);
     await env.DB.prepare("UPDATE media_assets SET state = 'pending_delete' WHERE id = ?")
-      .bind(uploading.id).run();
-    await expect(syncPostAssetLinks(env.DB, post.id, {
-      draftToken,
-      retainedAssetIds: [uploading.id],
-      inlineKeys: [],
-    })).rejects.toBeInstanceOf(AdminConflictError);
+      .bind(uploading.id)
+      .run();
+    await expect(
+      syncPostAssetLinks(env.DB, post.id, {
+        draftToken,
+        retainedAssetIds: [uploading.id],
+        inlineKeys: [],
+      }),
+    ).rejects.toBeInstanceOf(AdminConflictError);
 
     const mismatched = await beginMediaUpload(env.DB, {
       key: "uploads/2026/07/wrong-draft.png",
@@ -1156,16 +1164,20 @@ describe("article media schema", () => {
       draftToken: "22222222-2222-4222-8222-222222222222",
     });
     await markMediaReady(env.DB, mismatched.id);
-    await expect(syncPostAssetLinks(env.DB, post.id, {
-      draftToken,
-      retainedAssetIds: [mismatched.id],
-      inlineKeys: [],
-    })).rejects.toBeInstanceOf(AdminConflictError);
+    await expect(
+      syncPostAssetLinks(env.DB, post.id, {
+        draftToken,
+        retainedAssetIds: [mismatched.id],
+        inlineKeys: [],
+      }),
+    ).rejects.toBeInstanceOf(AdminConflictError);
 
-    await expect(syncPostAssetLinks(env.DB, post.id, {
-      retainedAssetIds: ["33333333-3333-4333-8333-333333333333"],
-      inlineKeys: [],
-    })).rejects.toBeInstanceOf(Error);
+    await expect(
+      syncPostAssetLinks(env.DB, post.id, {
+        retainedAssetIds: ["33333333-3333-4333-8333-333333333333"],
+        inlineKeys: [],
+      }),
+    ).rejects.toBeInstanceOf(Error);
   });
 
   it("rolls back mark-ready attachment when state changes before its batch", async () => {
@@ -1184,17 +1196,20 @@ describe("article media schema", () => {
         if (!raced) {
           raced = true;
           await env.DB.prepare("UPDATE media_assets SET state = 'pending_delete' WHERE id = ?")
-            .bind(asset.id).run();
+            .bind(asset.id)
+            .run();
         }
         return env.DB.batch<T>(statements);
       },
     } as D1Database;
 
-    await expect(markMediaReady(racingDatabase, asset.id, post.id))
-      .rejects.toBeInstanceOf(AdminConflictError);
+    await expect(markMediaReady(racingDatabase, asset.id, post.id)).rejects.toBeInstanceOf(
+      AdminConflictError,
+    );
     expect(await listPostAssets(env.DB, post.id)).toEqual([]);
-    expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-      .bind(asset.id).first()).toEqual({ state: "pending_delete" });
+    expect(
+      await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?").bind(asset.id).first(),
+    ).toEqual({ state: "pending_delete" });
   });
 
   it("adds cover and inline assets to the library union automatically", async () => {
@@ -1237,11 +1252,12 @@ describe("article media schema", () => {
     const input = { retainedAssetIds: [replacement!.id], inlineKeys: [] };
     const resolved = await resolvePostAssetSync(env.DB, input);
     await env.DB.prepare("UPDATE media_assets SET state = 'pending_delete' WHERE id = ?")
-      .bind(replacement!.id).run();
+      .bind(replacement!.id)
+      .run();
 
-    await expect(env.DB.batch(
-      buildPostAssetSyncStatements(env.DB, post.id, resolved, new Date()),
-    )).rejects.toThrow();
+    await expect(
+      env.DB.batch(buildPostAssetSyncStatements(env.DB, post.id, resolved, new Date())),
+    ).rejects.toThrow();
     expect((await listPostAssets(env.DB, post.id)).map(({ id }) => id)).toEqual([current!.id]);
   });
 
@@ -1261,11 +1277,12 @@ describe("article media schema", () => {
       inlineKeys: [],
     });
     await env.DB.prepare("UPDATE media_assets SET draft_token = ? WHERE id = ?")
-      .bind("22222222-2222-4222-8222-222222222222", asset.id).run();
+      .bind("22222222-2222-4222-8222-222222222222", asset.id)
+      .run();
 
-    await expect(env.DB.batch(
-      buildPostAssetSyncStatements(env.DB, post.id, resolved, new Date()),
-    )).rejects.toThrow();
+    await expect(
+      env.DB.batch(buildPostAssetSyncStatements(env.DB, post.id, resolved, new Date())),
+    ).rejects.toThrow();
     expect(await listPostAssets(env.DB, post.id)).toEqual([]);
   });
 
@@ -1280,16 +1297,19 @@ describe("article media schema", () => {
         if (!raced) {
           raced = true;
           await env.DB.prepare("UPDATE media_assets SET state = 'pending_delete' WHERE id = ?")
-            .bind(asset!.id).run();
+            .bind(asset!.id)
+            .run();
         }
         return env.DB.batch<T>(statements);
       },
     } as D1Database;
 
-    await expect(syncPostAssetLinks(racingDatabase, post.id, {
-      retainedAssetIds: [asset!.id],
-      inlineKeys: [],
-    })).rejects.toBeInstanceOf(AdminConflictError);
+    await expect(
+      syncPostAssetLinks(racingDatabase, post.id, {
+        retainedAssetIds: [asset!.id],
+        inlineKeys: [],
+      }),
+    ).rejects.toBeInstanceOf(AdminConflictError);
     expect(await listPostAssets(env.DB, post.id)).toEqual([]);
   });
 
@@ -1314,8 +1334,9 @@ describe("article media schema", () => {
       sharedBy: 0,
     });
     expect(await listMediaCleanupJobs(env.DB)).toEqual([]);
-    expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-      .bind(asset!.id).first()).toEqual({ state: "ready" });
+    expect(
+      await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?").bind(asset!.id).first(),
+    ).toEqual({ state: "ready" });
   });
 
   it("leaves an unlinked draft upload unchanged when removal returns not found", async () => {
@@ -1328,11 +1349,14 @@ describe("article media schema", () => {
       draftToken,
     });
 
-    await expect(removePostAsset(env.DB, post.id, asset.id))
-      .rejects.toBeInstanceOf(AdminNotFoundError);
-    expect(await env.DB.prepare(
-      "SELECT state, draft_token FROM media_assets WHERE id = ?",
-    ).bind(asset.id).first()).toEqual({
+    await expect(removePostAsset(env.DB, post.id, asset.id)).rejects.toBeInstanceOf(
+      AdminNotFoundError,
+    );
+    expect(
+      await env.DB.prepare("SELECT state, draft_token FROM media_assets WHERE id = ?")
+        .bind(asset.id)
+        .first(),
+    ).toEqual({
       state: "uploading",
       draft_token: draftToken,
     });
@@ -1351,24 +1375,26 @@ describe("article media schema", () => {
       let raced = false;
       const racingDatabase = {
         prepare: (...args: Parameters<D1Database["prepare"]>) => env.DB.prepare(...args),
-        withSession: (...args: Parameters<D1Database["withSession"]>) => env.DB.withSession(...args),
+        withSession: (...args: Parameters<D1Database["withSession"]>) =>
+          env.DB.withSession(...args),
         batch: async <T>(statements: D1PreparedStatement[]) => {
           if (!raced) {
             raced = true;
             await env.DB.prepare(
               `INSERT INTO post_asset_links (post_id, asset_id, usage, sort_order, created_at)
                VALUES (?, ?, ?, 0, ?)`,
-            ).bind(post.id, asset!.id, usage, new Date().toISOString()).run();
+            )
+              .bind(post.id, asset!.id, usage, new Date().toISOString())
+              .run();
           }
           return env.DB.batch<T>(statements);
         },
       } as D1Database;
 
-      await expect(removePostAsset(racingDatabase, post.id, asset!.id))
-        .rejects.toMatchObject({
-          name: "AdminConflictError",
-          details: { usages: [usage] },
-        });
+      await expect(removePostAsset(racingDatabase, post.id, asset!.id)).rejects.toMatchObject({
+        name: "AdminConflictError",
+        details: { usages: [usage] },
+      });
       expect((await listPostAssets(env.DB, post.id))[0]?.usages).toEqual([usage, "library"]);
     },
   );
@@ -1389,9 +1415,11 @@ describe("article media schema", () => {
     const linked = await listPostAssets(env.DB, post.id);
     expect(linked).toHaveLength(100);
     expect(linked.every(({ usages }) => usages.includes("inline"))).toBe(true);
-    expect(await env.DB.prepare(
-      "SELECT COUNT(*) AS count FROM media_assets WHERE draft_token IS NOT NULL",
-    ).first()).toEqual({ count: 0 });
+    expect(
+      await env.DB.prepare(
+        "SELECT COUNT(*) AS count FROM media_assets WHERE draft_token IS NOT NULL",
+      ).first(),
+    ).toEqual({ count: 0 });
   });
 
   it("chunks more than 100 retained assets within D1 binding limits", async () => {
@@ -1405,9 +1433,10 @@ describe("article media schema", () => {
     });
 
     expect(linked).toHaveLength(101);
-    expect(linked.find(({ id }) => id === assets[0]!.id)?.usages)
-      .toEqual(["cover", "library"]);
-    expect(linked.find(({ id }) => id === assets.at(-1)!.id)?.usages)
-      .toEqual(["inline", "library"]);
+    expect(linked.find(({ id }) => id === assets[0]!.id)?.usages).toEqual(["cover", "library"]);
+    expect(linked.find(({ id }) => id === assets.at(-1)!.id)?.usages).toEqual([
+      "inline",
+      "library",
+    ]);
   });
 });

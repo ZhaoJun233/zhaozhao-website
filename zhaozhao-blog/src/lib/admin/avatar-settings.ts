@@ -2,12 +2,7 @@ import type { ArticleImageCompressionResult } from "./article-image-compression"
 
 export const avatarAcceptTypes = "image/jpeg,image/png,image/webp,image/gif";
 export const maxAvatarBytes = 5 * 1024 * 1024;
-const allowedAvatarMimeTypes = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
+const allowedAvatarMimeTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 export function resolveSettingImageUrl(value: string): string {
   const trimmed = value.trim();

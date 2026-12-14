@@ -1,5 +1,5 @@
-import { createServer } from "node:http";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { extname, join, relative, resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import { launch } from "chrome-launcher";
@@ -141,15 +141,18 @@ try {
     if (metrics.cls >= 0.1) failures.push(`${name}: CLS ${metrics.cls} >= 0.1`);
 
     console.log(
-      `${name}: ${Object.entries(scores).map(([key, value]) => `${key}=${value}`).join(" ")} LCP=${Math.round(metrics.lcp)}ms CLS=${metrics.cls.toFixed(3)}`,
+      `${name}: ${Object.entries(scores)
+        .map(([key, value]) => `${key}=${value}`)
+        .join(" ")} LCP=${Math.round(metrics.lcp)}ms CLS=${metrics.cls.toFixed(3)}`,
     );
   }
 } finally {
   chrome.kill();
   await new Promise((resolveClose) => server.close(resolveClose));
   await new Promise((resolveDelay) => setTimeout(resolveDelay, 750));
-  await rm(profileRoot, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
-    .catch((error) => console.warn(`Chrome profile cleanup deferred: ${error.message}`));
+  await rm(profileRoot, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }).catch(
+    (error) => console.warn(`Chrome profile cleanup deferred: ${error.message}`),
+  );
 }
 
 await writeFile(join(outputRoot, "summary.json"), JSON.stringify(summary, null, 2));

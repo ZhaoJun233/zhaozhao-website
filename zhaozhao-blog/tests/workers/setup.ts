@@ -1,10 +1,11 @@
-import { beforeEach } from "vitest";
 import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { beforeEach } from "vitest";
 
 beforeEach(async () => {
   await env.DB.exec(`
     DROP TABLE IF EXISTS d1_migrations;
+    DROP TABLE IF EXISTS rate_limit_buckets;
     DROP TABLE IF EXISTS admin_sessions;
     DROP TABLE IF EXISTS guestbook_messages;
     DROP TABLE IF EXISTS music_tracks;

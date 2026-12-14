@@ -2,18 +2,27 @@
 import { Pencil, Plus, Save, Trash2, X } from "lucide-astro";
 import AdminShell from "../../components/admin/AdminShell.astro";
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import { listProjects } from "../../lib/database/admin-repository";
 import { getDatabase } from "../../lib/cloudflare/bindings";
+import { listProjects } from "../../lib/database/admin-repository";
 
 const projects = await listProjects(getDatabase());
-const config = { endpoint: "/api/admin/projects", confirmName: "项目", fields: [
-  { name: "slug", type: "text" }, { name: "title", type: "text" },
-  { name: "description", type: "textarea" }, { name: "body", type: "textarea" },
-  { name: "date", type: "date" }, { name: "status", type: "text" },
-  { name: "tags", type: "tags" }, { name: "cover", type: "text", optional: true },
-  { name: "repositoryUrl", type: "text", optional: true }, { name: "demoUrl", type: "text", optional: true },
-  { name: "featured", type: "checkbox" },
-] };
+const config = {
+  endpoint: "/api/admin/projects",
+  confirmName: "项目",
+  fields: [
+    { name: "slug", type: "text" },
+    { name: "title", type: "text" },
+    { name: "description", type: "textarea" },
+    { name: "body", type: "textarea" },
+    { name: "date", type: "date" },
+    { name: "status", type: "text" },
+    { name: "tags", type: "tags" },
+    { name: "cover", type: "text", optional: true },
+    { name: "repositoryUrl", type: "text", optional: true },
+    { name: "demoUrl", type: "text", optional: true },
+    { name: "featured", type: "checkbox" },
+  ],
+};
 const statusLabel = { active: "进行中", completed: "已完成", archived: "已归档" };
 ---
 

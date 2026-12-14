@@ -6,9 +6,10 @@ describe("public music covers API", () => {
     const metadataForSong = vi.fn(async (songId: string) => ({
       title: `Song ${songId}`,
       artist: "Artist",
-      coverSourceUrl: songId === "2"
-        ? "https://p1.music.126.net/album.jpg"
-        : "https://example.com/not-allowed.jpg",
+      coverSourceUrl:
+        songId === "2"
+          ? "https://p1.music.126.net/album.jpg"
+          : "https://example.com/not-allowed.jpg",
     }));
     const route = createMusicCoversRoute({
       listTracks: async () => [

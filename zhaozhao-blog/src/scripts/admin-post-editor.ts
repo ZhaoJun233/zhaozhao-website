@@ -1,12 +1,12 @@
 import {
+  buildPostMediaPayload,
+  type ClientPostContext,
   ContextActionQueue,
   LatestTargetRequest,
-  buildPostMediaPayload,
   nextSlugValue,
   postContextKey,
   postUploadCoordinator,
   preparePostContextChange,
-  type ClientPostContext,
   type TargetRequest,
 } from "../lib/admin/post-editor-state";
 
@@ -50,7 +50,10 @@ if (page) {
   let activeDeleteRequest: TargetRequest<string> | undefined;
 
   const messageFrom = (result: ApiResult<unknown>, fallback: string) => {
-    const detail = Object.values(result.fieldErrors ?? {}).flat().filter(Boolean).join(" ");
+    const detail = Object.values(result.fieldErrors ?? {})
+      .flat()
+      .filter(Boolean)
+      .join(" ");
     return detail || result.error || fallback;
   };
 
@@ -59,11 +62,12 @@ if (page) {
     status.toggleAttribute("data-error", error);
   };
 
-  const control = (name: string) => form.elements.namedItem(name) as
-    | HTMLInputElement
-    | HTMLTextAreaElement
-    | HTMLSelectElement
-    | null;
+  const control = (name: string) =>
+    form.elements.namedItem(name) as
+      | HTMLInputElement
+      | HTMLTextAreaElement
+      | HTMLSelectElement
+      | null;
 
   const setValue = (name: string, value: unknown) => {
     const field = control(name);
@@ -85,9 +89,11 @@ if (page) {
 
   const emitContext = (context: PostContext, assets?: PostAsset[]) => {
     postUploadCoordinator.activate(postContextKey(context));
-    document.dispatchEvent(new CustomEvent("admin:post-context", {
-      detail: { ...context, ...(assets ? { assets } : {}) },
-    }));
+    document.dispatchEvent(
+      new CustomEvent("admin:post-context", {
+        detail: { ...context, ...(assets ? { assets } : {}) },
+      }),
+    );
   };
 
   const currentContext = (): PostContext => ({
@@ -122,23 +128,25 @@ if (page) {
     const response = await fetch(`/api/admin/post-assets/drafts/${draftToken}/`, {
       method: "DELETE",
     });
-    const result = await response.json() as ApiResult<unknown>;
+    const result = (await response.json()) as ApiResult<unknown>;
     if (!response.ok) throw new Error(messageFrom(result, "草稿图片清理失败。"));
   };
 
-  const contextActions = () => [
-    document.querySelector<HTMLButtonElement>("[data-create-record]"),
-    document.querySelector<HTMLButtonElement>("[data-import-post]"),
-    ...page.querySelectorAll<HTMLButtonElement>("[data-edit-record]"),
-    page.querySelector<HTMLButtonElement>("[data-cancel-edit]"),
-    page.querySelector<HTMLButtonElement>("[data-post-cover-browse]"),
-    page.querySelector<HTMLButtonElement>("[data-post-inline-browse]"),
-    page.querySelector<HTMLButtonElement>("[data-post-cover-remove]"),
-    ...page.querySelectorAll<HTMLButtonElement>("[data-post-media-action]"),
-    form.querySelector<HTMLButtonElement>("button[type='submit']"),
-  ].filter((button): button is HTMLButtonElement => Boolean(button));
+  const contextActions = () =>
+    [
+      document.querySelector<HTMLButtonElement>("[data-create-record]"),
+      document.querySelector<HTMLButtonElement>("[data-import-post]"),
+      ...page.querySelectorAll<HTMLButtonElement>("[data-edit-record]"),
+      page.querySelector<HTMLButtonElement>("[data-cancel-edit]"),
+      page.querySelector<HTMLButtonElement>("[data-post-cover-browse]"),
+      page.querySelector<HTMLButtonElement>("[data-post-inline-browse]"),
+      page.querySelector<HTMLButtonElement>("[data-post-cover-remove]"),
+      ...page.querySelectorAll<HTMLButtonElement>("[data-post-media-action]"),
+      form.querySelector<HTMLButtonElement>("button[type='submit']"),
+    ].filter((button): button is HTMLButtonElement => Boolean(button));
 
-  const contextActionsLocked = () => contextActionQueue.isLocked() || postUploadCoordinator.isPending();
+  const contextActionsLocked = () =>
+    contextActionQueue.isLocked() || postUploadCoordinator.isPending();
 
   const updateContextActionState = () => {
     const locked = contextActionsLocked();
@@ -146,10 +154,13 @@ if (page) {
       button.setAttribute("aria-disabled", String(locked));
       if (!button.matches("[data-import-post]")) button.disabled = locked;
     }
-    for (const input of page.querySelectorAll<HTMLInputElement>("[data-post-cover-upload], [data-post-inline-upload]")) {
+    for (const input of page.querySelectorAll<HTMLInputElement>(
+      "[data-post-cover-upload], [data-post-inline-upload]",
+    )) {
       input.disabled = locked;
     }
-    page.querySelector<HTMLElement>("[data-post-cover-dropzone]")
+    page
+      .querySelector<HTMLElement>("[data-post-cover-dropzone]")
       ?.setAttribute("aria-disabled", String(locked));
     page.toggleAttribute("data-post-action-locked", locked);
   };
@@ -157,16 +168,28 @@ if (page) {
   postUploadCoordinator.subscribe(updateContextActionState);
   contextActionQueue.subscribe(updateContextActionState);
 
-  document.addEventListener("click", (event) => {
-    if (!contextActionsLocked()) return;
-    const target = event.target as HTMLElement;
-    if (!target.closest("[data-create-record], [data-import-post], [data-edit-record], [data-cancel-edit]")) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    setStatus(postUploadCoordinator.isPending()
-      ? "请等待当前图片上传完成。"
-      : "请等待当前导入或编辑操作完成。", true);
-  }, true);
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (!contextActionsLocked()) return;
+      const target = event.target as HTMLElement;
+      if (
+        !target.closest(
+          "[data-create-record], [data-import-post], [data-edit-record], [data-cancel-edit]",
+        )
+      )
+        return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setStatus(
+        postUploadCoordinator.isPending()
+          ? "请等待当前图片上传完成。"
+          : "请等待当前导入或编辑操作完成。",
+        true,
+      );
+    },
+    true,
+  );
 
   const changeContext = async (operation: () => void | Promise<void>) => {
     return contextActionQueue.enqueue(async () => {
@@ -179,9 +202,22 @@ if (page) {
 
   const populatePost = (post: PostRecord) => {
     for (const name of [
-      "slug", "title", "description", "body", "publishedAt", "updatedAt", "draft",
-      "category", "tags", "cover", "coverAlt", "featured", "series", "canonicalUrl",
-    ]) setValue(name, post[name]);
+      "slug",
+      "title",
+      "description",
+      "body",
+      "publishedAt",
+      "updatedAt",
+      "draft",
+      "category",
+      "tags",
+      "cover",
+      "coverAlt",
+      "featured",
+      "series",
+      "canonicalUrl",
+    ])
+      setValue(name, post[name]);
   };
 
   const editPost = async (postId: string) => {
@@ -191,8 +227,8 @@ if (page) {
       fetch(`/api/admin/posts/${postId}/`),
       fetch(`/api/admin/posts/${postId}/assets/`),
     ]);
-    const postResult = await postResponse.json() as ApiResult<PostRecord>;
-    const assetsResult = await assetsResponse.json() as ApiResult<PostAsset[]>;
+    const postResult = (await postResponse.json()) as ApiResult<PostRecord>;
+    const assetsResult = (await assetsResponse.json()) as ApiResult<PostAsset[]>;
     if (requestId !== editRequestId) return;
     if (!postResponse.ok) throw new Error(messageFrom(postResult, "文章读取失败。"));
     if (!assetsResponse.ok) throw new Error(messageFrom(assetsResult, "文章图库读取失败。"));
@@ -251,16 +287,18 @@ if (page) {
     slugEditedManually = true;
   });
 
-  document.querySelector<HTMLElement>("[data-create-record]")?.addEventListener("click", async () => {
-    try {
-      await changeContext(() => {
-        resetNewPost();
-        titleInput.focus();
-      });
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : "新建文章失败。", true);
-    }
-  });
+  document
+    .querySelector<HTMLElement>("[data-create-record]")
+    ?.addEventListener("click", async () => {
+      try {
+        await changeContext(() => {
+          resetNewPost();
+          titleInput.focus();
+        });
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : "新建文章失败。", true);
+      }
+    });
 
   page.querySelector<HTMLElement>("[data-cancel-edit]")?.addEventListener("click", async () => {
     try {
@@ -293,14 +331,20 @@ if (page) {
       slugEditedManually = true;
       if (editorTitle) editorTitle.textContent = "检查导入内容";
       titleInput.focus();
-    }).then(() => {
-      const relativeImageCount = Array.isArray(detail.relativeImages) ? detail.relativeImages.length : 0;
-      setStatus(relativeImageCount > 0
-        ? `发现 ${relativeImageCount} 个待上传的本地图片`
-        : "Markdown 已填入编辑器。");
-    }).catch((error: unknown) => {
-      setStatus(error instanceof Error ? error.message : "导入内容切换失败。", true);
-    });
+    })
+      .then(() => {
+        const relativeImageCount = Array.isArray(detail.relativeImages)
+          ? detail.relativeImages.length
+          : 0;
+        setStatus(
+          relativeImageCount > 0
+            ? `发现 ${relativeImageCount} 个待上传的本地图片`
+            : "Markdown 已填入编辑器。",
+        );
+      })
+      .catch((error: unknown) => {
+        setStatus(error instanceof Error ? error.message : "导入内容切换失败。", true);
+      });
   });
 
   page.addEventListener("click", async (event) => {
@@ -324,12 +368,16 @@ if (page) {
       deleteStatus.removeAttribute("data-error");
       try {
         const response = await fetch(`/api/admin/posts/${request.target}/delete-preview/`);
-        const result = await response.json() as ApiResult<{ exclusive: number; shared: number }>;
+        const result = (await response.json()) as ApiResult<{ exclusive: number; shared: number }>;
         if (!response.ok) throw new Error(messageFrom(result, "删除预览读取失败。"));
         if (deleteRequests.target(request) === undefined) return;
         const preview = result.data ?? { exclusive: 0, shared: 0 };
-        page.querySelector<HTMLElement>("[data-post-delete-exclusive]")!.textContent = String(preview.exclusive);
-        page.querySelector<HTMLElement>("[data-post-delete-shared]")!.textContent = String(preview.shared);
+        page.querySelector<HTMLElement>("[data-post-delete-exclusive]")!.textContent = String(
+          preview.exclusive,
+        );
+        page.querySelector<HTMLElement>("[data-post-delete-shared]")!.textContent = String(
+          preview.shared,
+        );
         deleteStatus.textContent = "";
         activeDeleteRequest = request;
         confirmDeleteButton.disabled = false;
@@ -355,7 +403,7 @@ if (page) {
     deleteStatus.textContent = "正在删除文章并整理图片…";
     try {
       const response = await fetch(`/api/admin/posts/${postId}/`, { method: "DELETE" });
-      const result = await response.json() as ApiResult<unknown>;
+      const result = (await response.json()) as ApiResult<unknown>;
       if (!response.ok) throw new Error(messageFrom(result, "文章删除失败。"));
       deleteRequests.complete(request);
       activeDeleteRequest = undefined;
@@ -384,7 +432,11 @@ if (page) {
     try {
       await contextActionQueue.enqueue(async () => {
         const version = postUploadCoordinator.currentVersion();
-        setStatus(postUploadCoordinator.isPending(version) ? "正在等待图片上传完成…" : "正在保存文章与图片关系…");
+        setStatus(
+          postUploadCoordinator.isPending(version)
+            ? "正在等待图片上传完成…"
+            : "正在保存文章与图片关系…",
+        );
         await postUploadCoordinator.waitForReady(version);
         setStatus("正在保存文章与图片关系…");
         const postId = idInput.value;
@@ -393,7 +445,7 @@ if (page) {
           headers: { "content-type": "application/json" },
           body: JSON.stringify(serializePost()),
         });
-        const result = await response.json() as ApiResult<unknown>;
+        const result = (await response.json()) as ApiResult<unknown>;
         if (!response.ok) throw new Error(messageFrom(result, "文章保存失败。"));
         setStatus("已保存，正在刷新…");
         window.location.reload();
@@ -407,5 +459,3 @@ if (page) {
   queueMicrotask(() => emitContext(currentContext(), []));
   updateContextActionState();
 }
-
-export {};

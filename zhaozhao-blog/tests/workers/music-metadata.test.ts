@@ -1,12 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
 import { env } from "cloudflare:workers";
+import { describe, expect, it, vi } from "vitest";
 import { ADMIN_SESSION_COOKIE, createAdminSession } from "../../src/lib/admin/auth";
-import {
-  importNeteaseSongMetadata,
-  type MetadataCache,
-} from "../../src/lib/netease-metadata";
 import { runMediaCleanup } from "../../src/lib/cloudflare/post-media";
 import { queueDraftCleanup } from "../../src/lib/database/media-repository";
+import { importNeteaseSongMetadata, type MetadataCache } from "../../src/lib/netease-metadata";
 
 const draftToken = "11111111-1111-4111-8111-111111111111";
 
@@ -24,11 +21,13 @@ class MemoryMetadataCache implements MetadataCache {
 
 function songDetail(options?: { cover?: string; artists?: string[] }) {
   return Response.json({
-    songs: [{
-      name: "海阔天空",
-      artists: (options?.artists ?? ["Beyond"]).map((name) => ({ name })),
-      album: { picUrl: options?.cover ?? "https://p1.music.126.net/cover.jpg" },
-    }],
+    songs: [
+      {
+        name: "海阔天空",
+        artists: (options?.artists ?? ["Beyond"]).map((name) => ({ name })),
+        album: { picUrl: options?.cover ?? "https://p1.music.126.net/cover.jpg" },
+      },
+    ],
   });
 }
 
@@ -90,8 +89,8 @@ describe("NetEase managed metadata", () => {
       cache,
     });
 
-    const detailFetches = fetcher.mock.calls.filter(([input]) =>
-      new URL(String(input)).origin === "https://music.163.com"
+    const detailFetches = fetcher.mock.calls.filter(
+      ([input]) => new URL(String(input)).origin === "https://music.163.com",
     );
     expect(detailFetches).toHaveLength(1);
   });
@@ -99,14 +98,18 @@ describe("NetEase managed metadata", () => {
   it("rejects a missing song without creating media", async () => {
     const fetcher = vi.fn(async () => Response.json({ songs: [] }));
 
-    await expect(importNeteaseSongMetadata({
-      database: env.DB,
-      store: env.MEDIA,
-      input: { neteaseSongId: "404", draftToken },
-      fetcher: fetcher as typeof fetch,
-      cache: new MemoryMetadataCache(),
-    })).rejects.toThrow("未找到网易云歌曲");
-    expect(await env.DB.prepare("SELECT id FROM media_assets").all()).toMatchObject({ results: [] });
+    await expect(
+      importNeteaseSongMetadata({
+        database: env.DB,
+        store: env.MEDIA,
+        input: { neteaseSongId: "404", draftToken },
+        fetcher: fetcher as typeof fetch,
+        cache: new MemoryMetadataCache(),
+      }),
+    ).rejects.toThrow("未找到网易云歌曲");
+    expect(await env.DB.prepare("SELECT id FROM media_assets").all()).toMatchObject({
+      results: [],
+    });
   });
 
   it("keeps metadata usable when the cover host is not allowed", async () => {
@@ -160,14 +163,13 @@ describe("NetEase managed metadata", () => {
     await runMediaCleanup(env.DB, env.MEDIA);
 
     expect(await env.MEDIA.get(stored!.kv_key, "arrayBuffer")).toBeNull();
-    expect(await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?")
-      .bind(coverAssetId).first()).toBeNull();
+    expect(
+      await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?").bind(coverAssetId).first(),
+    ).toBeNull();
   });
 
   it("requires an authenticated administrator for the metadata endpoint", async () => {
-    const { createMusicMetadataRoute } = await import(
-      "../../src/pages/api/admin/music/metadata"
-    );
+    const { createMusicMetadataRoute } = await import("../../src/pages/api/admin/music/metadata");
     const body = JSON.stringify({ neteaseSongId: "347230", draftToken });
     const unauthorized = await createMusicMetadataRoute({
       fetcher: metadataFetcher() as typeof fetch,
@@ -182,7 +184,12 @@ describe("NetEase managed metadata", () => {
     } as never);
     expect(unauthorized.status).toBe(401);
 
-    const session = await createAdminSession(env.DB, undefined, undefined, env.ADMIN_SESSION_SECRET);
+    const session = await createAdminSession(
+      env.DB,
+      undefined,
+      undefined,
+      env.ADMIN_SESSION_SECRET,
+    );
     const authorized = await createMusicMetadataRoute({
       fetcher: metadataFetcher() as typeof fetch,
       cache: new MemoryMetadataCache(),

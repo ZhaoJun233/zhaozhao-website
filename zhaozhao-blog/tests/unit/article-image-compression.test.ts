@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  isAnimatedWebp,
-  losslessWebpName,
-} from "../../src/lib/admin/article-image-compression";
+import { isAnimatedWebp, losslessWebpName } from "../../src/lib/admin/article-image-compression";
 
 describe("article image compression", () => {
   it("uses a WebP filename without changing the readable basename", () => {

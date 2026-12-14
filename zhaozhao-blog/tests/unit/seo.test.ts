@@ -1,15 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildBlogPostingJsonLd,
-  buildCanonical,
-  buildWebsiteJsonLd,
-} from "../../src/lib/seo";
+import { buildBlogPostingJsonLd, buildCanonical, buildWebsiteJsonLd } from "../../src/lib/seo";
 
 describe("seo", () => {
   it("builds canonical URLs with trailing slashes", () => {
-    expect(buildCanonical("/posts/hello")).toBe(
-      "http://localhost:4321/posts/hello/",
-    );
+    expect(buildCanonical("/posts/hello")).toBe("http://localhost:4321/posts/hello/");
     expect(buildCanonical("/posts/hello/?view=full#intro")).toBe(
       "http://localhost:4321/posts/hello/?view=full#intro",
     );
@@ -42,12 +36,8 @@ describe("seo", () => {
     });
 
     expect(schema["@type"]).toBe("BlogPosting");
-    expect(schema.mainEntityOfPage["@id"]).toBe(
-      "http://localhost:4321/posts/summer-notes/",
-    );
-    expect(schema.image).toEqual([
-      "http://localhost:4321/social/summer.jpg",
-    ]);
+    expect(schema.mainEntityOfPage["@id"]).toBe("http://localhost:4321/posts/summer-notes/");
+    expect(schema.image).toEqual(["http://localhost:4321/social/summer.jpg"]);
     expect(schema.dateModified).toBe("2026-07-13T00:00:00.000Z");
     expect(schema.keywords).toBe("动画, 随记");
     expect(schema.inLanguage).toBe("zh-CN");

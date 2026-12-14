@@ -1,6 +1,11 @@
 type FieldType = "text" | "textarea" | "tags" | "checkbox" | "date";
 type FieldConfig = { name: string; type: FieldType; optional?: boolean };
-type ResourceConfig = { endpoint: string; fields: FieldConfig[]; confirmName: string; order?: boolean };
+type ResourceConfig = {
+  endpoint: string;
+  fields: FieldConfig[];
+  confirmName: string;
+  order?: boolean;
+};
 
 const page = document.querySelector<HTMLElement>("[data-record-page]");
 
@@ -29,7 +34,11 @@ if (page) {
     idInput.value = String(record.id ?? "");
     if (title) title.textContent = `编辑：${String(record.name ?? record.title ?? "内容")}`;
     for (const field of config.fields) {
-      const control = form.elements.namedItem(field.name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+      const control = form.elements.namedItem(field.name) as
+        | HTMLInputElement
+        | HTMLTextAreaElement
+        | HTMLSelectElement
+        | null;
       if (!control) continue;
       const value = record[field.name];
       if (field.type === "checkbox" && control instanceof HTMLInputElement) {
@@ -48,7 +57,11 @@ if (page) {
   const serialize = () => {
     const result: Record<string, unknown> = {};
     for (const field of config.fields) {
-      const control = form.elements.namedItem(field.name) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+      const control = form.elements.namedItem(field.name) as
+        | HTMLInputElement
+        | HTMLTextAreaElement
+        | HTMLSelectElement
+        | null;
       if (!control) continue;
       if (field.type === "checkbox" && control instanceof HTMLInputElement) {
         result[field.name] = control.checked;
@@ -56,9 +69,13 @@ if (page) {
       }
       const value = control.value.trim();
       if (!value && field.optional) continue;
-      result[field.name] = field.type === "tags"
-        ? value.split(/[,，\n]/).map((item) => item.trim()).filter(Boolean)
-        : value;
+      result[field.name] =
+        field.type === "tags"
+          ? value
+              .split(/[,，\n]/)
+              .map((item) => item.trim())
+              .filter(Boolean)
+          : value;
     }
     return result;
   };
@@ -85,7 +102,9 @@ if (page) {
       }
       if (remove) {
         if (!window.confirm(`确定删除这条${config.confirmName}吗？`)) return;
-        const response = await fetch(`${config.endpoint}/${remove.dataset.deleteRecord}/`, { method: "DELETE" });
+        const response = await fetch(`${config.endpoint}/${remove.dataset.deleteRecord}/`, {
+          method: "DELETE",
+        });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error ?? "删除失败。");
         window.location.reload();

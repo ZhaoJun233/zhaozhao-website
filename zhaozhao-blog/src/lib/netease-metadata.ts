@@ -1,13 +1,7 @@
 import { z } from "astro/zod";
-import {
-  musicMetadataInputSchema,
-  type MusicMetadataInput,
-} from "./admin/schemas";
+import { type MusicMetadataInput, musicMetadataInputSchema } from "./admin/schemas";
 import { maxMediaBytes } from "./cloudflare/media";
-import {
-  uploadPostImage,
-  type MediaObjectStore,
-} from "./cloudflare/post-media";
+import { type MediaObjectStore, uploadPostImage } from "./cloudflare/post-media";
 
 export interface NeteaseSongMetadata {
   title: string;
@@ -36,17 +30,24 @@ export interface ImportNeteaseSongMetadataOptions {
   cache?: MetadataCache;
 }
 
-const songIdSchema = z.string().trim().regex(/^\d{1,20}$/);
+const songIdSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{1,20}$/);
 const songDetailSchema = z.object({
-  songs: z.array(z.object({
-    name: z.string().trim().min(1).max(240),
-    artists: z.array(z.object({
+  songs: z.array(
+    z.object({
       name: z.string().trim().min(1).max(240),
-    })),
-    album: z.object({
-      picUrl: z.string().trim().optional().nullable(),
+      artists: z.array(
+        z.object({
+          name: z.string().trim().min(1).max(240),
+        }),
+      ),
+      album: z.object({
+        picUrl: z.string().trim().optional().nullable(),
+      }),
     }),
-  })),
+  ),
 });
 const cachedMetadataSchema = z.object({
   title: z.string(),
@@ -55,12 +56,7 @@ const cachedMetadataSchema = z.object({
 });
 const coverWarning = "歌曲信息已获取，封面请手动上传。";
 const metadataCacheHeaders = { "cache-control": "public, max-age=86400" };
-const allowedCoverTypes = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]);
+const allowedCoverTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 function defaultMetadataCache(): MetadataCache | undefined {
   if (typeof caches === "undefined") return undefined;
@@ -74,8 +70,10 @@ function metadataCacheRequest(songId: string): Request {
 export function isAllowedNeteaseCoverUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.protocol === "https:"
-      && (url.hostname === "music.126.net" || url.hostname.endsWith(".music.126.net"));
+    return (
+      url.protocol === "https:" &&
+      (url.hostname === "music.126.net" || url.hostname.endsWith(".music.126.net"))
+    );
   } catch {
     return false;
   }
@@ -132,10 +130,7 @@ export async function resolveNeteaseSongMetadata(
   return metadata;
 }
 
-async function downloadCover(
-  sourceUrl: string,
-  fetcher: typeof fetch,
-): Promise<File> {
+async function downloadCover(sourceUrl: string, fetcher: typeof fetch): Promise<File> {
   if (!isAllowedNeteaseCoverUrl(sourceUrl)) throw new Error("Cover host is not allowed.");
   const response = await fetcher(new URL(sourceUrl), {
     headers: {

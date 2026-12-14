@@ -3,10 +3,10 @@ const imageExtension = /\.(?:gif|jpe?g|png|webp)$/i;
 
 export function mediaUrlFromKey(key: string): string {
   if (
-    !key.startsWith(managedPrefix)
-    || !imageExtension.test(key)
-    || key.includes("..")
-    || key.includes("\\")
+    !key.startsWith(managedPrefix) ||
+    !imageExtension.test(key) ||
+    key.includes("..") ||
+    key.includes("\\")
   ) {
     throw new Error("图片路径不正确。");
   }
@@ -31,7 +31,9 @@ export function mediaKeyFromUrl(value: string): string | undefined {
 
 export function extractManagedImageKeys(markdown: string): string[] {
   const matches: Array<{ index: number; url: string }> = [];
-  for (const match of markdown.matchAll(/!\[[^\]]*\]\((?:<)?([^\s)>]+)(?:>)?(?:\s+['"][^'"]*['"])?\)/g)) {
+  for (const match of markdown.matchAll(
+    /!\[[^\]]*\]\((?:<)?([^\s)>]+)(?:>)?(?:\s+['"][^'"]*['"])?\)/g,
+  )) {
     if (match[1]) matches.push({ index: match.index, url: match[1] });
   }
   for (const match of markdown.matchAll(/<img\b[^>]*\bsrc\s*=\s*['"]([^'"]+)['"][^>]*>/gi)) {

@@ -1,15 +1,13 @@
 import { taxonomySlug } from "./slug";
 
-export { groupPostsByMonth } from "./date";
 export type { PostMonthGroup } from "./date";
+export { groupPostsByMonth } from "./date";
 
 const CJK_CHARACTER = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu;
 
 export function estimateReadingMinutes(text: string): number {
   const cjk = text.match(CJK_CHARACTER)?.length ?? 0;
-  const latin = text
-    .replace(CJK_CHARACTER, " ")
-    .match(/[\p{L}\p{N}_'-]+/gu)?.length ?? 0;
+  const latin = text.replace(CJK_CHARACTER, " ").match(/[\p{L}\p{N}_'-]+/gu)?.length ?? 0;
 
   return Math.max(1, Math.ceil(cjk / 400 + latin / 200));
 }
@@ -131,11 +129,7 @@ export function buildCategoryIndex(
   ];
 }
 
-export function paginate<T>(
-  items: readonly T[],
-  page: number,
-  size: number,
-): PaginationResult<T> {
+export function paginate<T>(items: readonly T[], page: number, size: number): PaginationResult<T> {
   if (page < 1 || size < 1) {
     throw new RangeError("Page and size must be at least 1.");
   }

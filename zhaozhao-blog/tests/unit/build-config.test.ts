@@ -56,10 +56,12 @@ describe("deployment site URL", () => {
     expect(() => resolveSiteUrl({ BUILD_MODE: "production" })).toThrow(
       /PUBLIC_SITE_URL is required/,
     );
-    expect(resolveSiteUrl({
-      BUILD_MODE: "production",
-      PUBLIC_SITE_URL: "https://blog.example.com/",
-    })).toBe("https://blog.example.com");
+    expect(
+      resolveSiteUrl({
+        BUILD_MODE: "production",
+        PUBLIC_SITE_URL: "https://blog.example.com/",
+      }),
+    ).toBe("https://blog.example.com");
   });
 
   it("builds production RSS and canonical links with the public domain", () => {
@@ -74,9 +76,7 @@ describe("deployment site URL", () => {
     expect(astroConfig).toContain("export default defineConfig({");
 
     const wranglerConfig = readFileSync(resolve("wrangler.jsonc"), "utf8");
-    expect(wranglerConfig).toContain(
-      '"PUBLIC_SITE_URL": "https://zhao233.xyz"',
-    );
+    expect(wranglerConfig).toContain('"PUBLIC_SITE_URL": "https://zhao233.xyz"');
     expect(wranglerConfig).toContain('"LEGACY_SITE_URL": "https://zhao233.de5.net"');
     expect(wranglerConfig).toContain('"pattern": "zhao233.xyz"');
     expect(wranglerConfig).toContain('"pattern": "zhao233.de5.net"');
@@ -85,8 +85,6 @@ describe("deployment site URL", () => {
   });
 
   it("rejects non-web deployment URL schemes", () => {
-    expect(() => resolveSiteUrl({ PUBLIC_SITE_URL: "ftp://example.com" })).toThrow(
-      /HTTP or HTTPS/,
-    );
+    expect(() => resolveSiteUrl({ PUBLIC_SITE_URL: "ftp://example.com" })).toThrow(/HTTP or HTTPS/);
   });
 });

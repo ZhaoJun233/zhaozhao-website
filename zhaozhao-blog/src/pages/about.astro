@@ -1,8 +1,8 @@
 ---
 import { BriefcaseBusiness, ExternalLink, Github, Globe2, Mail, MapPin, Rss } from "lucide-astro";
 import SectionHeader from "../components/layout/SectionHeader.astro";
-import { loadRuntimeEditorial, loadRuntimeProfile } from "../lib/runtime-content";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { loadRuntimeEditorial, loadRuntimeProfile } from "../lib/runtime-content";
 
 const [profile, editorial] = await Promise.all([loadRuntimeProfile(), loadRuntimeEditorial()]);
 const aboutContent = editorial.about;
@@ -11,7 +11,12 @@ const { hero, interests, workbench, timeline } = aboutContent;
 const profileDetails = [
   { label: "职业", value: profile.occupation, href: undefined, icon: BriefcaseBusiness },
   { label: "所在地", value: profile.location, href: undefined, icon: MapPin },
-  { label: "邮箱", value: profile.email, href: profile.email ? `mailto:${profile.email}` : undefined, icon: Mail },
+  {
+    label: "邮箱",
+    value: profile.email,
+    href: profile.email ? `mailto:${profile.email}` : undefined,
+    icon: Mail,
+  },
   { label: "个人网站", value: profile.website, href: profile.website || undefined, icon: Globe2 },
 ].filter(({ value }) => value);
 ---

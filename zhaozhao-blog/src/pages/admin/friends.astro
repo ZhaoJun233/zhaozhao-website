@@ -2,8 +2,8 @@
 import { ArrowDown, ArrowUp, Pencil, Plus, Save, Trash2, X } from "lucide-astro";
 import AdminShell from "../../components/admin/AdminShell.astro";
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import { listFriends } from "../../lib/database/admin-repository";
 import { getDatabase } from "../../lib/cloudflare/bindings";
+import { listFriends } from "../../lib/database/admin-repository";
 
 const friends = await listFriends(getDatabase());
 const config = {
@@ -11,8 +11,10 @@ const config = {
   confirmName: "友链",
   order: true,
   fields: [
-    { name: "name", type: "text" }, { name: "url", type: "text" },
-    { name: "description", type: "textarea" }, { name: "interests", type: "tags" },
+    { name: "name", type: "text" },
+    { name: "url", type: "text" },
+    { name: "description", type: "textarea" },
+    { name: "interests", type: "tags" },
     { name: "enabled", type: "checkbox" },
   ],
 };

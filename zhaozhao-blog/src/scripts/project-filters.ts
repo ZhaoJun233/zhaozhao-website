@@ -33,18 +33,20 @@ function initializeProjectFilters(): void {
       });
 
       button.addEventListener("keydown", (event) => {
-        const keyDirection = event.key === "ArrowRight" || event.key === "ArrowDown"
-          ? 1
-          : event.key === "ArrowLeft" || event.key === "ArrowUp"
-            ? -1
-            : 0;
-        const targetIndex = event.key === "Home"
-          ? 0
-          : event.key === "End"
-            ? buttons.length - 1
-            : keyDirection === 0
+        const keyDirection =
+          event.key === "ArrowRight" || event.key === "ArrowDown"
+            ? 1
+            : event.key === "ArrowLeft" || event.key === "ArrowUp"
               ? -1
-              : (index + keyDirection + buttons.length) % buttons.length;
+              : 0;
+        const targetIndex =
+          event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? buttons.length - 1
+              : keyDirection === 0
+                ? -1
+                : (index + keyDirection + buttons.length) % buttons.length;
 
         if (targetIndex < 0) return;
         event.preventDefault();

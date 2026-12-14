@@ -1,13 +1,16 @@
 ---
 import AdminShell from "../../components/admin/AdminShell.astro";
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import { getAdminOverview } from "../../lib/database/admin-repository";
 import { getDatabase } from "../../lib/cloudflare/bindings";
+import { getAdminOverview } from "../../lib/database/admin-repository";
 
 const overview = await getAdminOverview(getDatabase());
 const stats = [
-  ["文章", overview.posts], ["草稿", overview.drafts], ["项目", overview.projects],
-  ["分类", overview.categories], ["友链", overview.friends],
+  ["文章", overview.posts],
+  ["草稿", overview.drafts],
+  ["项目", overview.projects],
+  ["分类", overview.categories],
+  ["友链", overview.friends],
   ["待审留言", overview.pendingMessages],
 ];
 ---

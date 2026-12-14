@@ -1,13 +1,13 @@
 import type { APIRoute } from "astro";
 import { getDatabase } from "../../../lib/cloudflare/bindings";
 import {
-  listEnabledMusicTracks,
   type AdminMusicTrack,
+  listEnabledMusicTracks,
 } from "../../../lib/database/music-repository";
 import {
   isAllowedNeteaseCoverUrl,
-  resolveNeteaseSongMetadata,
   type NeteaseSongMetadata,
+  resolveNeteaseSongMetadata,
 } from "../../../lib/netease-metadata";
 
 type CoverTrack = Pick<AdminMusicTrack, "id" | "neteaseSongId" | "coverUrl">;
@@ -25,23 +25,28 @@ export function createMusicCoversRoute({
 }: MusicCoversRouteDependencies = {}): APIRoute {
   return async () => {
     const tracks = await listTracks();
-    const entries = await Promise.all(tracks.map(async (track) => {
-      if (track.coverUrl) return [track.id, track.coverUrl] as const;
-      try {
-        const metadata = await metadataForSong(track.neteaseSongId);
-        const coverUrl = metadata.coverSourceUrl;
-        if (coverUrl && isAllowedNeteaseCoverUrl(coverUrl)) {
-          return [track.id, coverUrl] as const;
+    const entries = await Promise.all(
+      tracks.map(async (track) => {
+        if (track.coverUrl) return [track.id, track.coverUrl] as const;
+        try {
+          const metadata = await metadataForSong(track.neteaseSongId);
+          const coverUrl = metadata.coverSourceUrl;
+          if (coverUrl && isAllowedNeteaseCoverUrl(coverUrl)) {
+            return [track.id, coverUrl] as const;
+          }
+        } catch {
+          // Keep the public player available when NetEase metadata is unavailable.
         }
-      } catch {
-        // Keep the public player available when NetEase metadata is unavailable.
-      }
-      return undefined;
-    }));
+        return undefined;
+      }),
+    );
 
-    return Response.json({
-      data: Object.fromEntries(entries.filter((entry) => entry !== undefined)),
-    }, { headers: responseHeaders });
+    return Response.json(
+      {
+        data: Object.fromEntries(entries.filter((entry) => entry !== undefined)),
+      },
+      { headers: responseHeaders },
+    );
   };
 }
 

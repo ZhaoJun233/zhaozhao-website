@@ -1,6 +1,6 @@
 import {
-  compressArticleImage,
   type ArticleImageCompressionResult,
+  compressArticleImage,
 } from "../lib/admin/article-image-compression";
 import {
   avatarAcceptTypes,
@@ -61,16 +61,21 @@ function titleFor(key: string) {
 }
 
 function controlIdFor(path: Array<string | number>) {
-  const safePath = path.map((segment) => {
-    const value = String(segment);
-    const safeValue = value.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "field";
-    return `${typeof segment === "number" ? "number" : "string"}-${value.length}-${safeValue}`;
-  }).join("--");
+  const safePath = path
+    .map((segment) => {
+      const value = String(segment);
+      const safeValue = value.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "field";
+      return `${typeof segment === "number" ? "number" : "string"}-${value.length}-${safeValue}`;
+    })
+    .join("--");
   return `admin-setting-${safePath}`;
 }
 
 function messageFrom(result: ApiResponse<unknown>, fallback: string): string {
-  const details = Object.values(result.fieldErrors ?? {}).flat().filter(Boolean).join(" ");
+  const details = Object.values(result.fieldErrors ?? {})
+    .flat()
+    .filter(Boolean)
+    .join(" ");
   return details || result.error || fallback;
 }
 
@@ -88,7 +93,9 @@ function syncSubmitLock() {
 function updateDocumentFavicons(avatarPath: string) {
   const href = resolveSettingImageUrl(avatarPath);
   if (!href) return;
-  for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]')) {
+  for (const link of document.querySelectorAll<HTMLLinkElement>(
+    'link[rel="icon"], link[rel="apple-touch-icon"]',
+  )) {
     link.href = href;
   }
 }
@@ -111,7 +118,7 @@ async function uploadSettingMedia(file: File) {
   const body = new FormData();
   body.set("file", prepared.file);
   const response = await fetch("/api/admin/media/", { method: "POST", body });
-  const result = await response.json() as ApiResponse<{ url?: string }>;
+  const result = (await response.json()) as ApiResponse<{ url?: string }>;
   if (!response.ok || !result.data?.url) {
     throw new Error(messageFrom(result, "图片上传失败。"));
   }
@@ -260,9 +267,10 @@ function createImageUploader({
       control.value = uploaded.url;
       renderPreview(uploaded.url);
       const summary = formatAvatarCompressionSummary(uploaded.compression);
-      const successMessage = variant === "avatar"
-        ? `新头像已上传${summary}，点击“保存当前区域”后生效。`
-        : `图片已上传${summary}，点击“保存当前区域”后生效。`;
+      const successMessage =
+        variant === "avatar"
+          ? `新头像已上传${summary}，点击“保存当前区域”后生效。`
+          : `图片已上传${summary}，点击“保存当前区域”后生效。`;
       setLocalStatus(successMessage);
       setFormStatus(successMessage);
     } catch (error) {
@@ -343,20 +351,25 @@ function createControl(
   }
 
   const complexArray = Array.isArray(value) && value.some((item) => typeof item === "object");
-  const longText = typeof value === "string" && (
-    value.length > 80 || value.includes("\n") || ["description", "bio", "motto"].includes(fieldName)
-  );
+  const longText =
+    typeof value === "string" &&
+    (value.length > 80 ||
+      value.includes("\n") ||
+      ["description", "bio", "motto"].includes(fieldName));
   const array = Array.isArray(value);
-  const control = complexArray || longText || array
-    ? document.createElement("textarea")
-    : document.createElement("input");
+  const control =
+    complexArray || longText || array
+      ? document.createElement("textarea")
+      : document.createElement("input");
   const controlId = controlIdFor(path);
   control.id = controlId;
   control.dataset.settingPath = pathValue;
   control.dataset.valueKind = complexArray ? "json" : array ? "lines" : typeof value;
   control.value = complexArray
     ? JSON.stringify(value, null, 2)
-    : array ? value.join("\n") : String(value ?? "");
+    : array
+      ? value.join("\n")
+      : String(value ?? "");
 
   if (fieldName === "avatar" && control instanceof HTMLInputElement) {
     wrapper.classList.add("admin-field--avatar");
@@ -370,7 +383,8 @@ function createControl(
         control,
         pathLabelText: "头像路径",
         buttonText: "上传图片替换头像",
-        helperText: "显示在关于页、文章作者栏与站点图标。支持 JPEG、PNG、WebP 或 GIF（≤ 5 MiB），可拖放图片至此。",
+        helperText:
+          "显示在关于页、文章作者栏与站点图标。支持 JPEG、PNG、WebP 或 GIF（≤ 5 MiB），可拖放图片至此。",
         previewAlt: "当前头像预览",
         emptyText: "暂无头像预览",
         loadVersion,
@@ -432,7 +446,8 @@ function createAboutAvatarGroup(avatarPath: string, loadVersion: number): HTMLEl
       control,
       pathLabelText: "头像路径",
       buttonText: "上传图片替换头像",
-      helperText: "与个人资料共用同一张头像；上传并保存后，关于页、文章作者栏与站点图标会同步更新。",
+      helperText:
+        "与个人资料共用同一张头像；上传并保存后，关于页、文章作者栏与站点图标会同步更新。",
       previewAlt: "关于页当前头像预览",
       emptyText: "暂无头像预览",
       loadVersion,
@@ -466,13 +481,14 @@ function renderObject(
 
 function setAtPath(target: unknown, path: Array<string | number>, value: unknown) {
   let cursor = target as Record<string | number, unknown>;
-  for (const segment of path.slice(0, -1)) cursor = cursor[segment] as Record<string | number, unknown>;
+  for (const segment of path.slice(0, -1))
+    cursor = cursor[segment] as Record<string | number, unknown>;
   cursor[path.at(-1)!] = value;
 }
 
 async function fetchSetting(key: string): Promise<JsonObject> {
   const response = await fetch(`/api/admin/settings/${key}/`);
-  const result = await response.json() as ApiResponse<JsonObject>;
+  const result = (await response.json()) as ApiResponse<JsonObject>;
   if (!response.ok || !result.data) {
     throw new Error(messageFrom(result, "读取设置失败。"));
   }
@@ -485,7 +501,7 @@ async function saveSetting(key: string, payload: unknown): Promise<JsonObject> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
   });
-  const result = await response.json() as ApiResponse<JsonObject>;
+  const result = (await response.json()) as ApiResponse<JsonObject>;
   if (!response.ok || !result.data) {
     throw new Error(messageFrom(result, "保存失败。"));
   }
@@ -515,22 +531,27 @@ async function loadSetting(key: string) {
   editor.dataset.settingKey = key;
   const fragment = document.createDocumentFragment();
   if (key === "about") {
-    const currentAvatar = typeof sharedProfileValue?.avatar === "string"
-      ? sharedProfileValue.avatar
-      : "";
+    const currentAvatar =
+      typeof sharedProfileValue?.avatar === "string" ? sharedProfileValue.avatar : "";
     fragment.append(createAboutAvatarGroup(currentAvatar, loadVersion));
   }
   fragment.append(renderObject(data, loadVersion));
   editor.replaceChildren(fragment);
-  tabs.forEach((tab) => tab.setAttribute("aria-pressed", String(tab.dataset.settingKey === key)));
+  for (const tab of tabs) {
+    tab.setAttribute("aria-pressed", String(tab.dataset.settingKey === key));
+  }
   setFormStatus("");
 }
 
-tabs.forEach((tab) => tab.addEventListener("click", () => {
-  loadSetting(tab.dataset.settingKey!).catch((error) => {
-    setFormStatus(error instanceof Error ? error.message : "读取失败。", true);
+for (const tab of tabs) {
+  tab.addEventListener("click", () => {
+    const settingKey = tab.dataset.settingKey;
+    if (!settingKey) return;
+    loadSetting(settingKey).catch((error) => {
+      setFormStatus(error instanceof Error ? error.message : "读取失败。", true);
+    });
   });
-}));
+}
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -542,13 +563,19 @@ form?.addEventListener("submit", async (event) => {
 
   const next = structuredClone(activeValue);
   try {
-    for (const control of editor.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-setting-path]")) {
+    for (const control of editor.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+      "[data-setting-path]",
+    )) {
       const path = JSON.parse(control.dataset.settingPath!) as Array<string | number>;
       const kind = control.dataset.valueKind;
       let value: unknown = control.value;
       if (kind === "boolean" && control instanceof HTMLInputElement) value = control.checked;
       if (kind === "number") value = Number(control.value);
-      if (kind === "lines") value = control.value.split("\n").map((line) => line.trim()).filter(Boolean);
+      if (kind === "lines")
+        value = control.value
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean);
       if (kind === "json") value = JSON.parse(control.value);
       setAtPath(next, path, value);
     }
@@ -573,9 +600,8 @@ form?.addEventListener("submit", async (event) => {
       return;
     }
 
-    const savedProfileAvatar = typeof sharedProfileValue?.avatar === "string"
-      ? sharedProfileValue.avatar
-      : undefined;
+    const savedProfileAvatar =
+      typeof sharedProfileValue?.avatar === "string" ? sharedProfileValue.avatar : undefined;
     if (activeKey === "about" && shouldSyncSharedAvatar(nextSharedAvatar, savedProfileAvatar)) {
       const latestProfile = await fetchSetting("profile");
       latestProfile.avatar = nextSharedAvatar!;
@@ -606,5 +632,3 @@ form?.addEventListener("submit", async (event) => {
 loadSetting(activeKey).catch((error) => {
   setFormStatus(error instanceof Error ? error.message : "读取失败。", true);
 });
-
-export {};

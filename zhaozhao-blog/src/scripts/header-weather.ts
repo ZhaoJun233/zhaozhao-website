@@ -1,8 +1,8 @@
 import { compactWeatherSymbol, compactWeatherText } from "../lib/header-widgets";
 import {
-  WEATHER_REFRESH_MS,
   getCachedWeather,
   requestWeatherSnapshot,
+  WEATHER_REFRESH_MS,
   type WeatherSnapshot,
 } from "./weather-bus";
 
@@ -90,5 +90,3 @@ function initializeHeaderWeather(): void {
 
 initializeHeaderWeather();
 document.addEventListener("astro:page-load", initializeHeaderWeather);
-
-export {};

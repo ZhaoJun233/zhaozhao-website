@@ -1,9 +1,9 @@
 ---
 import PageHeader from "../components/layout/PageHeader.astro";
-import BaseLayout from "../layouts/BaseLayout.astro";
 import { siteConfig } from "../config/site";
-import { loadRuntimeEditorial, loadRuntimePosts, loadRuntimeProfile } from "../lib/runtime-content";
+import BaseLayout from "../layouts/BaseLayout.astro";
 import { estimateReadingMinutes, groupPostsByMonth } from "../lib/content";
+import { loadRuntimeEditorial, loadRuntimePosts, loadRuntimeProfile } from "../lib/runtime-content";
 import { taxonomySlug } from "../lib/slug";
 
 const [profile, editorial] = await Promise.all([loadRuntimeProfile(), loadRuntimeEditorial()]);

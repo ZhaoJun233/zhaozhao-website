@@ -10,18 +10,28 @@ import {
 } from "../../data/content";
 
 const text = z.string().trim().min(1);
-const optionalText = z.string().trim().transform((value) => value || undefined).optional();
-const httpUrl = z.string().trim().refine((value) => {
-  try {
-    return /^https?:$/.test(new URL(value).protocol);
-  } catch {
-    return false;
-  }
-}, "链接必须以 http:// 或 https:// 开头，并填写完整地址。");
-const uuid = z.string().trim().regex(
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-  "草稿标识失效，请刷新文章管理页面后重试。",
-);
+const optionalText = z
+  .string()
+  .trim()
+  .transform((value) => value || undefined)
+  .optional();
+const httpUrl = z
+  .string()
+  .trim()
+  .refine((value) => {
+    try {
+      return /^https?:$/.test(new URL(value).protocol);
+    } catch {
+      return false;
+    }
+  }, "链接必须以 http:// 或 https:// 开头，并填写完整地址。");
+const uuid = z
+  .string()
+  .trim()
+  .regex(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    "草稿标识失效，请刷新文章管理页面后重试。",
+  );
 const blankText = z.string().trim().max(160);
 const blankEmail = z.union([z.literal(""), z.email()]);
 const blankHttpUrl = z.union([z.literal(""), httpUrl]);
@@ -49,26 +59,28 @@ export const friendInputSchema = z.object({
   enabled: z.boolean().default(true),
 });
 
-export const postInputSchema = z.object({
-  slug,
-  title: text,
-  description: text,
-  body: z.string(),
-  publishedAt: dateText,
-  updatedAt: dateText.optional(),
-  draft: z.boolean().default(false),
-  category: text,
-  tags: z.array(text).min(1).max(8),
-  cover: optionalText,
-  coverAlt: optionalText,
-  featured: z.boolean().default(false),
-  series: optionalText,
-  canonicalUrl: httpUrl.optional(),
-}).superRefine((post, context) => {
-  if (Boolean(post.cover) !== Boolean(post.coverAlt)) {
-    context.addIssue({ code: "custom", path: ["coverAlt"], message: "封面与说明必须同时填写。" });
-  }
-});
+export const postInputSchema = z
+  .object({
+    slug,
+    title: text,
+    description: text,
+    body: z.string(),
+    publishedAt: dateText,
+    updatedAt: dateText.optional(),
+    draft: z.boolean().default(false),
+    category: text,
+    tags: z.array(text).min(1).max(8),
+    cover: optionalText,
+    coverAlt: optionalText,
+    featured: z.boolean().default(false),
+    series: optionalText,
+    canonicalUrl: httpUrl.optional(),
+  })
+  .superRefine((post, context) => {
+    if (Boolean(post.cover) !== Boolean(post.coverAlt)) {
+      context.addIssue({ code: "custom", path: ["coverAlt"], message: "封面与说明必须同时填写。" });
+    }
+  });
 
 export const musicTrackInputSchema = z.object({
   title: text,

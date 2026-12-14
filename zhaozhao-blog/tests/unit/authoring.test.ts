@@ -10,7 +10,15 @@ const packageJson = JSON.parse(readFileSync(resolve(appRoot, "package.json"), "u
 describe("database-backed authoring", () => {
   it("ships a custom admin workspace for every maintainable content area", () => {
     for (const page of [
-      "index", "login", "posts", "projects", "categories", "friends", "messages", "content", "data",
+      "index",
+      "login",
+      "posts",
+      "projects",
+      "categories",
+      "friends",
+      "messages",
+      "content",
+      "data",
     ]) {
       expect(existsSync(resolve(appRoot, `src/pages/admin/${page}.astro`))).toBe(true);
     }
@@ -47,10 +55,7 @@ describe("database-backed authoring", () => {
   });
 
   it("ships the article media schema migration", () => {
-    const mediaMigration = readFileSync(
-      resolve(appRoot, "migrations/0004_post_media.sql"),
-      "utf8",
-    );
+    const mediaMigration = readFileSync(resolve(appRoot, "migrations/0004_post_media.sql"), "utf8");
     for (const table of ["media_assets", "post_asset_links", "media_cleanup_jobs"]) {
       expect(mediaMigration).toContain(`CREATE TABLE ${table}`);
     }
@@ -76,7 +81,7 @@ describe("database-backed authoring", () => {
     expect(postsPage).toContain('accept="image/*"');
     expect(mediaScript).toContain('querySelectorAll<HTMLElement>("[data-post-media-status]")');
     expect(mediaScript).toContain("URL.createObjectURL(file)");
-    expect(mediaScript).not.toContain('coverFileInput.click()');
+    expect(mediaScript).not.toContain("coverFileInput.click()");
   });
 
   it("uses the blogger avatar as the browser and app icon", () => {
@@ -117,7 +122,8 @@ describe("database-backed authoring", () => {
       "npx wrangler secret put ADMIN_SESSION_SECRET",
       "npm run db:migrate:remote",
       "npm run deploy",
-    ]) expect(deployment).toContain(command);
+    ])
+      expect(deployment).toContain(command);
     expect(deployment).toContain("ZhaoJun233/zhaozhao-website");
     expect(deployment).toContain("database_id");
     expect(deployment).toContain("JSON");

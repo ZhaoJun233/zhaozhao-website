@@ -12,13 +12,13 @@ const query = Astro.url.searchParams.get("q")?.normalize("NFKC").trim() ?? "";
 const normalizedQuery = query.toLocaleLowerCase("zh-CN");
 const posts = sortPostEntries((await loadRuntimePosts()).filter(({ data }) => !data.draft));
 const results = query
-  ? posts.filter((post) => [
-      post.data.title,
-      post.data.description,
-      post.data.category,
-      ...post.data.tags,
-      post.body,
-    ].join("\n").normalize("NFKC").toLocaleLowerCase("zh-CN").includes(normalizedQuery))
+  ? posts.filter((post) =>
+      [post.data.title, post.data.description, post.data.category, ...post.data.tags, post.body]
+        .join("\n")
+        .normalize("NFKC")
+        .toLocaleLowerCase("zh-CN")
+        .includes(normalizedQuery),
+    )
   : [];
 ---
 

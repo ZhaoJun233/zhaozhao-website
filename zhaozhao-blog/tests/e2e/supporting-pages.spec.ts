@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import profile from "../../src/data/profile.json" with { type: "json" };
 
-test("client navigation keeps the page alive and initializes guestbook behavior", async ({ page }) => {
+test("client navigation keeps the page alive and initializes guestbook behavior", async ({
+  page,
+}) => {
   await page.route("**/api/messages/**", async (route) => {
     await route.fulfill({
       status: 200,
@@ -16,9 +18,13 @@ test("client navigation keeps the page alive and initializes guestbook behavior"
 
   await page.locator("footer a[href='/guestbook/']").click();
   await expect(page).toHaveURL(/\/guestbook\/$/);
-  await expect.poll(() => page.evaluate(() => (
-    window as typeof window & { __clientRouteProbe?: string }
-  ).__clientRouteProbe)).toBe("kept");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as typeof window & { __clientRouteProbe?: string }).__clientRouteProbe,
+      ),
+    )
+    .toBe("kept");
 
   await page.getByLabel("昵称 *").fill("测试访客");
   await page.getByLabel("留言 *").fill("客户端导航后的留言测试");
@@ -30,7 +36,11 @@ test("client navigation registers the global scroll handler only once", async ({
   await page.addInitScript(() => {
     const original = window.addEventListener.bind(window);
     let scrollRegistrations = 0;
-    window.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+    window.addEventListener = ((
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions,
+    ) => {
       if (type === "scroll") scrollRegistrations += 1;
       original(type, listener, options);
     }) as typeof window.addEventListener;
@@ -41,9 +51,9 @@ test("client navigation registers the global scroll handler only once", async ({
   });
 
   await page.goto("/");
-  const initial = await page.evaluate(() => (
-    window as typeof window & { __scrollRegistrations: number }
-  ).__scrollRegistrations);
+  const initial = await page.evaluate(
+    () => (window as typeof window & { __scrollRegistrations: number }).__scrollRegistrations,
+  );
 
   for (const path of ["/posts/", "/categories/", "/archive/", "/"]) {
     await page.evaluate((href) => {
@@ -52,9 +62,13 @@ test("client navigation registers the global scroll handler only once", async ({
     await expect(page).toHaveURL(new RegExp(path === "/" ? "/$" : path));
   }
 
-  await expect.poll(() => page.evaluate(() => (
-    window as typeof window & { __scrollRegistrations: number }
-  ).__scrollRegistrations)).toBe(initial);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as typeof window & { __scrollRegistrations: number }).__scrollRegistrations,
+      ),
+    )
+    .toBe(initial);
 });
 
 test("project filters expose one active status and a live result count", async ({ page }) => {
@@ -70,10 +84,7 @@ test("project filters expose one active status and a live result count", async (
   await activeFilter.click();
 
   await expect(activeFilter).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "全部" })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
+  await expect(page.getByRole("button", { name: "全部" })).toHaveAttribute("aria-pressed", "false");
   await expect(projectCards.filter({ visible: true })).toHaveCount(2);
   await expect(resultCount).toContainText("2 个项目");
 
@@ -87,11 +98,10 @@ test("project cards link to statically generated detail pages", async ({ page })
   await page.goto("/projects/");
   await page.getByRole("link", { name: "查看项目：Anime Watchlist" }).click();
 
+  await expect(page.getByRole("heading", { level: 1, name: "Anime Watchlist" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Anime Watchlist" }),
+    page.getByText("按观看状态、季节与个人笔记整理动画条目的轻量清单概念。"),
   ).toBeVisible();
-  await expect(page.getByText("按观看状态、季节与个人笔记整理动画条目的轻量清单概念。"))
-    .toBeVisible();
 });
 
 test("friends page labels all four cards as demonstration data", async ({ page }) => {
@@ -111,16 +121,15 @@ test("about page prominently presents the author and approved artwork source", a
 
   await expect(page.getByRole("heading", { level: 1, name: profile.name })).toBeVisible();
   await expect(page.getByRole("img", { name: `${profile.name} 的头像` })).toBeVisible();
-  await expect(page.locator("#main-content").getByRole("link", { name: profile.email })).toHaveAttribute(
-    "href",
-    `mailto:${profile.email}`,
-  );
+  await expect(
+    page.locator("#main-content").getByRole("link", { name: profile.email }),
+  ).toHaveAttribute("href", `mailto:${profile.email}`);
   await expect(page.getByRole("img", { name: "粉紫色海边的白发少女插画" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /查看《【动态壁纸】夏日白色绮梦》来源/ }))
-    .toHaveAttribute("href", "https://www.bilibili.com/video/BV1NCjx6oEhj/");
+  await expect(
+    page.getByRole("link", { name: /查看《【动态壁纸】夏日白色绮梦》来源/ }),
+  ).toHaveAttribute("href", "https://www.bilibili.com/video/BV1NCjx6oEhj/");
   await expect(page.getByText("2026.07.15", { exact: true })).toHaveCount(2);
-  await expect(page.getByRole("heading", { level: 3, name: "开始搭建个人博客" }))
-    .toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "开始搭建个人博客" })).toBeVisible();
 });
 
 test("guestbook renders the native database message form", async ({ page }) => {
@@ -156,10 +165,7 @@ test("404 page offers direct home and search recovery", async ({ page }) => {
 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("404");
   await expect(page.getByRole("link", { name: "返回首页" })).toHaveAttribute("href", "/");
-  await expect(page.getByRole("link", { name: "搜索文章" })).toHaveAttribute(
-    "href",
-    "/search/",
-  );
+  await expect(page.getByRole("link", { name: "搜索文章" })).toHaveAttribute("href", "/search/");
   await expect(page.getByRole("heading", { level: 2, name: "最近写下" })).toBeVisible();
 });
 
@@ -189,9 +195,7 @@ test("robots.txt advertises the configured sitemap URL", async ({ request }) => 
   const response = await request.get("/robots.txt");
   expect(response.ok()).toBe(true);
 
-  await expect(response.text()).resolves.toContain(
-    "/sitemap.xml",
-  );
+  await expect(response.text()).resolves.toContain("/sitemap.xml");
 });
 
 test("runtime sitemap contains current content routes", async ({ request }) => {

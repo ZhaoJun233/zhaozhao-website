@@ -40,5 +40,3 @@ function initializeGuestbookMessages(): void {
 
 initializeGuestbookMessages();
 document.addEventListener("astro:page-load", initializeGuestbookMessages);
-
-export {};

@@ -1,9 +1,5 @@
 import { musicTrackMatchesQuery } from "../lib/header-widgets";
-import type {
-  MusicPlaybackCommand,
-  MusicPlaybackState,
-  MusicSelection,
-} from "./music-events";
+import type { MusicPlaybackCommand, MusicPlaybackState, MusicSelection } from "./music-events";
 
 function playerRoot(): HTMLElement | null {
   return document.querySelector<HTMLElement>("[data-header-music-player]");
@@ -29,15 +25,8 @@ function formatTime(seconds: number): string {
 }
 
 function selectedTrackFromRoot(root: HTMLElement): MusicSelection | undefined {
-  const {
-    trackId,
-    trackTitle,
-    trackArtist,
-    trackCover,
-    trackAudio,
-    trackEmbed,
-    trackUrl,
-  } = root.dataset;
+  const { trackId, trackTitle, trackArtist, trackCover, trackAudio, trackEmbed, trackUrl } =
+    root.dataset;
   if (!trackId || !trackTitle || !trackEmbed || !trackUrl) return undefined;
   return {
     id: trackId,
@@ -73,9 +62,8 @@ function updateHeaderControls(root: HTMLElement, state: MusicPlaybackState): voi
   const volume = root.querySelector<HTMLInputElement>("[data-header-music-volume]");
   const current = root.querySelector<HTMLElement>("[data-header-music-current]");
   const duration = root.querySelector<HTMLElement>("[data-header-music-duration]");
-  const progressValue = state.duration > 0
-    ? Math.round((state.currentTime / state.duration) * 1000)
-    : 0;
+  const progressValue =
+    state.duration > 0 ? Math.round((state.currentTime / state.duration) * 1000) : 0;
 
   root.dataset.playing = String(state.playing);
   if (toggle) {
@@ -85,12 +73,15 @@ function updateHeaderControls(root: HTMLElement, state: MusicPlaybackState): voi
   }
   if (icon) icon.textContent = state.playing ? "❚❚" : "▶";
   if (status) {
-    status.textContent = state.error
-      ?? (!state.track
+    status.textContent =
+      state.error ??
+      (!state.track
         ? "从下方曲目中选择歌曲"
         : !state.canPlay
           ? "这首歌尚未配置音频地址"
-          : state.playing ? "正在播放" : "已暂停");
+          : state.playing
+            ? "正在播放"
+            : "已暂停");
   }
   if (progress) {
     progress.disabled = !state.canPlay || state.duration <= 0;
@@ -104,14 +95,17 @@ function updateHeaderControls(root: HTMLElement, state: MusicPlaybackState): voi
 function emitState(root: HTMLElement): void {
   const state = playbackState(root);
   updateHeaderControls(root, state);
-  document.dispatchEvent(new CustomEvent<MusicPlaybackState>("site:music-state", {
-    detail: state,
-  }));
+  document.dispatchEvent(
+    new CustomEvent<MusicPlaybackState>("site:music-state", {
+      detail: state,
+    }),
+  );
 }
 
 function resolveTrack(root: HTMLElement, track: MusicSelection): MusicSelection {
-  const trackButton = [...root.querySelectorAll<HTMLButtonElement>("[data-header-track]")]
-    .find((item) => item.dataset.trackId === track.id);
+  const trackButton = [...root.querySelectorAll<HTMLButtonElement>("[data-header-track]")].find(
+    (item) => item.dataset.trackId === track.id,
+  );
   return {
     ...track,
     ...(track.coverUrl || !trackButton?.dataset.trackCover
@@ -163,15 +157,8 @@ function selectTrack(root: HTMLElement, incoming: MusicSelection): void {
 }
 
 function selectionFromButton(button: HTMLButtonElement): MusicSelection | undefined {
-  const {
-    trackId,
-    trackTitle,
-    trackArtist,
-    trackCover,
-    trackAudio,
-    trackEmbed,
-    trackUrl,
-  } = button.dataset;
+  const { trackId, trackTitle, trackArtist, trackCover, trackAudio, trackEmbed, trackUrl } =
+    button.dataset;
   if (!trackId || !trackTitle || !trackEmbed || !trackUrl) return undefined;
   return {
     id: trackId,
@@ -187,11 +174,14 @@ function selectionFromButton(button: HTMLButtonElement): MusicSelection | undefi
 function filterTracks(root: HTMLElement, query: string): void {
   let matches = 0;
   for (const item of root.querySelectorAll<HTMLButtonElement>("[data-header-track]")) {
-    const visible = musicTrackMatchesQuery({
-      title: item.dataset.trackTitle ?? "",
-      artist: item.dataset.trackArtist ?? "",
-      note: item.dataset.trackNote ?? "",
-    }, query);
+    const visible = musicTrackMatchesQuery(
+      {
+        title: item.dataset.trackTitle ?? "",
+        artist: item.dataset.trackArtist ?? "",
+        note: item.dataset.trackNote ?? "",
+      },
+      query,
+    );
     item.hidden = !visible;
     if (visible) matches += 1;
   }
@@ -217,7 +207,7 @@ async function loadTrackCovers(root: HTMLElement): Promise<void> {
     const response = await fetch(root.dataset.coverEndpoint ?? "/api/music/covers/", {
       headers: { accept: "application/json" },
     });
-    const result = await response.json() as { data?: Record<string, string> };
+    const result = (await response.json()) as { data?: Record<string, string> };
     if (!response.ok || !result.data) throw new Error("专辑封面读取失败");
     for (const button of root.querySelectorAll<HTMLButtonElement>("[data-header-track]")) {
       const coverUrl = button.dataset.trackId ? result.data[button.dataset.trackId] : undefined;
@@ -228,9 +218,11 @@ async function loadTrackCovers(root: HTMLElement): Promise<void> {
     if (selected && selectedCover?.trim()) {
       const withCover = { ...selected, coverUrl: selectedCover };
       root.dataset.trackCover = selectedCover;
-      document.dispatchEvent(new CustomEvent<MusicSelection>("site:music-change", {
-        detail: withCover,
-      }));
+      document.dispatchEvent(
+        new CustomEvent<MusicSelection>("site:music-change", {
+          detail: withCover,
+        }),
+      );
       emitState(root);
     }
     root.dataset.coverLoad = "complete";
@@ -258,7 +250,7 @@ async function applyCommand(root: HTMLElement, command: MusicPlaybackCommand): P
     return;
   }
   if (command.action === "seek" && Number.isFinite(command.value) && audio.duration > 0) {
-    audio.currentTime = audio.duration * Math.min(1000, Math.max(0, command.value!)) / 1000;
+    audio.currentTime = (audio.duration * Math.min(1000, Math.max(0, command.value!))) / 1000;
     emitState(root);
     return;
   }
@@ -296,18 +288,21 @@ function initializeHeaderMusicPlayer(): void {
     if (target.closest("[data-header-music-close]")) setPlayerOpen(root, false);
   });
 
-  root.querySelector<HTMLInputElement>("[data-header-music-search]")
+  root
+    .querySelector<HTMLInputElement>("[data-header-music-search]")
     ?.addEventListener("input", (event) => {
       filterTracks(root, (event.currentTarget as HTMLInputElement).value);
     });
-  root.querySelector<HTMLInputElement>("[data-header-music-progress]")
+  root
+    .querySelector<HTMLInputElement>("[data-header-music-progress]")
     ?.addEventListener("input", (event) => {
       void applyCommand(root, {
         action: "seek",
         value: Number((event.currentTarget as HTMLInputElement).value),
       });
     });
-  root.querySelector<HTMLInputElement>("[data-header-music-volume]")
+  root
+    .querySelector<HTMLInputElement>("[data-header-music-volume]")
     ?.addEventListener("input", (event) => {
       void applyCommand(root, {
         action: "volume",
@@ -352,5 +347,3 @@ document.addEventListener("site:music-state-request", () => {
 
 initializeHeaderMusicPlayer();
 document.addEventListener("astro:page-load", initializeHeaderMusicPlayer);
-
-export {};

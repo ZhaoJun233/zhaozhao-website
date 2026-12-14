@@ -8,13 +8,16 @@ messagePage?.addEventListener("click", async (event) => {
   if (action === "delete" && !window.confirm("确定永久删除这条留言吗？")) return;
   button.disabled = true;
   try {
-    const response = await fetch(`/api/admin/messages/${id}/`, action === "delete"
-      ? { method: "DELETE" }
-      : {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ status: action }),
-        });
+    const response = await fetch(
+      `/api/admin/messages/${id}/`,
+      action === "delete"
+        ? { method: "DELETE" }
+        : {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ status: action }),
+          },
+    );
     const result = await response.json();
     if (!response.ok) throw new Error(result.error ?? "操作失败。");
     window.location.reload();

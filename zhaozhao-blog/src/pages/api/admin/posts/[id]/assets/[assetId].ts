@@ -8,14 +8,12 @@ import {
 import { removePostAsset } from "../../../../../../lib/database/media-repository";
 
 export function createPostAssetRemovalRoute(cleanup?: MediaCleanupRunner): APIRoute {
-  return ({ request, params }) => handleAdminRequest(
-    request,
-    async (database) => {
+  return ({ request, params }) =>
+    handleAdminRequest(request, async (database) => {
       await removePostAsset(database, params.id!, params.assetId!);
       await runMediaCleanupBestEffort(database, getMediaStore(), 5, cleanup);
       return { removed: true };
-    },
-  );
+    });
 }
 
 export const DELETE = createPostAssetRemovalRoute();

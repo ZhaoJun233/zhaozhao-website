@@ -12,9 +12,7 @@ test("desktop hero keeps the complete source image visible", async ({ page }) =>
   await expect(image).toHaveCSS("object-position", "50% 0%");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(profile.name);
   await expect(page.getByTestId("home-email")).toHaveCount(0);
-  await expect(page.locator(`footer a[href="mailto:${profile.email}"]`)).toHaveText(
-    profile.email,
-  );
+  await expect(page.locator(`footer a[href="mailto:${profile.email}"]`)).toHaveText(profile.email);
 });
 
 test("mobile moves copy below the artwork", async ({ page }) => {
@@ -40,9 +38,7 @@ test("home composition exposes its discovery landmarks", async ({ page }) => {
   await expect(page.getByTestId("featured-posts")).toBeVisible();
   await expect(page.getByTestId("home-introduction")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-  await expect(page.locator(".topic-list .topic-link")).toHaveCount(
-    taxonomy.categories.length,
-  );
+  await expect(page.locator(".topic-list .topic-link")).toHaveCount(taxonomy.categories.length);
 });
 
 test("featured posts use a clean grid when the lead article has no cover", async ({ page }) => {

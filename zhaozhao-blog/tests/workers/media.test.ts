@@ -1,14 +1,11 @@
-import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { readAdminMedia, storeAdminMedia } from "../../src/lib/cloudflare/media";
 import {
-  readAdminMedia,
-  storeAdminMedia,
-} from "../../src/lib/cloudflare/media";
-import {
+  type MediaObjectStore,
   MediaUploadRecoveryError,
   runMediaCleanup,
   uploadPostImage,
-  type MediaObjectStore,
 } from "../../src/lib/cloudflare/post-media";
 import { createPost } from "../../src/lib/database/admin-repository";
 import {
@@ -90,12 +87,14 @@ describe("KV administrator media", () => {
       },
     };
 
-    await expect(uploadPostImage(
-      env.DB,
-      store,
-      new File(["image"], "put-failure.png", { type: "image/png" }),
-      { draftToken: "44444444-4444-4444-8444-444444444444" },
-    )).rejects.toThrow("KV put failed");
+    await expect(
+      uploadPostImage(
+        env.DB,
+        store,
+        new File(["image"], "put-failure.png", { type: "image/png" }),
+        { draftToken: "44444444-4444-4444-8444-444444444444" },
+      ),
+    ).rejects.toThrow("KV put failed");
 
     expect(deleteCalls).toBe(0);
     expect(await env.DB.prepare("SELECT id FROM media_assets").all()).toMatchObject({
@@ -115,17 +114,20 @@ describe("KV administrator media", () => {
       delete: (nextKey) => env.MEDIA.delete(nextKey),
     };
 
-    await expect(uploadPostImage(
-      databaseWithFailedBatchCalls(1),
-      store,
-      new File(["image"], "missing-post.png", { type: "image/png" }),
-      { postId: post.id },
-    )).rejects.toThrow();
+    await expect(
+      uploadPostImage(
+        databaseWithFailedBatchCalls(1),
+        store,
+        new File(["image"], "missing-post.png", { type: "image/png" }),
+        { postId: post.id },
+      ),
+    ).rejects.toThrow();
 
     expect(key).toMatch(/^uploads\//);
     expect(await env.MEDIA.get(key, "arrayBuffer")).toBeNull();
-    expect(await env.DB.prepare("SELECT id FROM media_assets WHERE kv_key = ?")
-      .bind(key).first()).toBeNull();
+    expect(
+      await env.DB.prepare("SELECT id FROM media_assets WHERE kv_key = ?").bind(key).first(),
+    ).toBeNull();
     expect(await listMediaCleanupJobs(env.DB)).toEqual([]);
   });
 
@@ -159,14 +161,15 @@ describe("KV administrator media", () => {
       objectDeleted: true,
       queueError: expect.objectContaining({ message: "cleanup queue unavailable" }),
     });
-    expect(recoveryError.errors).toEqual(expect.arrayContaining([
-      expect.objectContaining({ message: "cleanup queue unavailable" }),
-    ]));
+    expect(recoveryError.errors).toEqual(
+      expect.arrayContaining([expect.objectContaining({ message: "cleanup queue unavailable" })]),
+    );
     expect(recoveryError.message).toContain(recoveryError.assetId);
     expect(recoveryError.message).toContain(recoveryError.key);
     expect(await env.MEDIA.get(key, "arrayBuffer")).toBeNull();
-    expect(await env.DB.prepare("SELECT id FROM media_assets WHERE kv_key = ?")
-      .bind(key).first()).toBeNull();
+    expect(
+      await env.DB.prepare("SELECT id FROM media_assets WHERE kv_key = ?").bind(key).first(),
+    ).toBeNull();
     expect(await listMediaCleanupJobs(env.DB)).toEqual([]);
   });
 
@@ -203,8 +206,11 @@ describe("KV administrator media", () => {
     });
     expect(recoveryError.message).toContain(recoveryError.assetId);
     expect(recoveryError.message).toContain(key);
-    expect(await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
-      .bind(recoveryError.assetId).first()).toEqual({ state: "uploading" });
+    expect(
+      await env.DB.prepare("SELECT state FROM media_assets WHERE id = ?")
+        .bind(recoveryError.assetId)
+        .first(),
+    ).toEqual({ state: "uploading" });
     expect(await listMediaCleanupJobs(env.DB)).toEqual([]);
     expect(await env.MEDIA.get(key, "arrayBuffer")).not.toBeNull();
   });
@@ -261,8 +267,9 @@ describe("KV administrator media", () => {
       failed: 0,
     });
     expect(await listMediaCleanupJobs(env.DB)).toEqual([]);
-    expect(await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?")
-      .bind(asset.id).first()).toBeNull();
+    expect(
+      await env.DB.prepare("SELECT id FROM media_assets WHERE id = ?").bind(asset.id).first(),
+    ).toBeNull();
   });
 
   it.each([
@@ -285,15 +292,16 @@ describe("KV administrator media", () => {
   });
 
   it("rejects unsupported and oversized files", async () => {
-    await expect(storeAdminMedia(
-      env.MEDIA,
-      new File(["text"], "notes.txt", { type: "text/plain" }),
-    )).rejects.toThrow("JPEG、PNG、WebP 或 GIF");
+    await expect(
+      storeAdminMedia(env.MEDIA, new File(["text"], "notes.txt", { type: "text/plain" })),
+    ).rejects.toThrow("JPEG、PNG、WebP 或 GIF");
 
-    await expect(storeAdminMedia(
-      env.MEDIA,
-      new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", { type: "image/png" }),
-    )).rejects.toThrow("5 MiB");
+    await expect(
+      storeAdminMedia(
+        env.MEDIA,
+        new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", { type: "image/png" }),
+      ),
+    ).rejects.toThrow("5 MiB");
   });
 
   it("returns uploaded objects with immutable cache headers", async () => {

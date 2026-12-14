@@ -117,7 +117,9 @@ a {
   font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: none;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .admin-sidebar nav a:hover {
@@ -156,7 +158,9 @@ a {
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .admin-sidebar__footer a:hover,
@@ -205,7 +209,9 @@ a {
   font-weight: 600;
   text-align: start;
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .admin-theme-menu button:hover,
@@ -349,7 +355,9 @@ a {
   background: var(--color-surface-raised);
   color: inherit;
   text-decoration: none;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .admin-quicklinks a:hover {
@@ -669,7 +677,9 @@ a {
   place-items: center;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-  background: radial-gradient(circle at 28% 18%, var(--color-accent-soft), transparent 55%), var(--color-bg-soft);
+  background:
+    radial-gradient(circle at 28% 18%, var(--color-accent-soft), transparent 55%),
+    var(--color-bg-soft);
   color: var(--color-accent-strong);
 }
 
@@ -813,7 +823,9 @@ a {
   place-items: center;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  background: radial-gradient(circle at 24% 18%, var(--color-accent-soft), transparent 58%), var(--color-bg-soft);
+  background:
+    radial-gradient(circle at 24% 18%, var(--color-accent-soft), transparent 58%),
+    var(--color-bg-soft);
   box-shadow: var(--shadow-card);
 }
 
@@ -1102,7 +1114,9 @@ a {
   place-items: center;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  background: radial-gradient(circle at 20% 15%, var(--color-accent-soft), transparent 52%), var(--color-surface-raised);
+  background:
+    radial-gradient(circle at 20% 15%, var(--color-accent-soft), transparent 52%),
+    var(--color-surface-raised);
 }
 
 .admin-post-cover__preview img {
@@ -1443,7 +1457,9 @@ a {
   display: grid;
   place-items: center;
   padding: 1.25rem;
-  background: radial-gradient(circle at 15% 15%, var(--color-accent-soft) 0, transparent 28rem), var(--color-bg);
+  background:
+    radial-gradient(circle at 15% 15%, var(--color-accent-soft) 0, transparent 28rem),
+    var(--color-bg);
 }
 
 .admin-login {

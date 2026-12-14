@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
 import {
   loadRuntimeEditorial,
   loadRuntimePosts,
@@ -15,24 +15,18 @@ describe("runtime content backed by D1", () => {
     const profileValue = JSON.parse(stored!.value_json) as { name: string };
     profileValue.name = "数据库里的233昭";
     await env.DB.batch([
-      env.DB.prepare("UPDATE site_settings SET value_json = ? WHERE key = 'profile'")
-        .bind(JSON.stringify(profileValue)),
+      env.DB.prepare("UPDATE site_settings SET value_json = ? WHERE key = 'profile'").bind(
+        JSON.stringify(profileValue),
+      ),
       env.DB.prepare("UPDATE friends SET name = ? WHERE sort_order = 0").bind("数据库友链"),
     ]);
 
-    const [profile, editorial] = await Promise.all([
-      loadRuntimeProfile(),
-      loadRuntimeEditorial(),
-    ]);
+    const [profile, editorial] = await Promise.all([loadRuntimeProfile(), loadRuntimeEditorial()]);
 
     expect(profile.name).toBe("数据库里的233昭");
     expect(profile.avatarUrl).toMatch(/^\/media\/profile\/.+\.jpg$/);
     expect(editorial.artwork.homeHero.imageUrl).toBe("/media/backgrounds/home-hero.webp");
-    expect(editorial.taxonomy.categories.map(({ name }) => name)).toEqual([
-      "开发",
-      "阅读",
-      "生活",
-    ]);
+    expect(editorial.taxonomy.categories.map(({ name }) => name)).toEqual(["开发", "阅读", "生活"]);
     expect(editorial.friends.links).toHaveLength(4);
     expect(editorial.friends.links[0]?.name).toBe("数据库友链");
     expect(editorial.nowPage.music.openLabel).toBe("在网易云音乐中打开");

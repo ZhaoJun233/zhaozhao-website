@@ -14,7 +14,10 @@ loginForm?.addEventListener("submit", async (event) => {
   const password = formData.get("password");
   const turnstileToken = formData.get("cf-turnstile-response");
   if (button) button.disabled = true;
-  if (status) { status.textContent = "正在验证…"; status.removeAttribute("data-error"); }
+  if (status) {
+    status.textContent = "正在验证…";
+    status.removeAttribute("data-error");
+  }
   try {
     const response = await fetch("/api/admin/session/", {
       method: "POST",
@@ -25,14 +28,15 @@ loginForm?.addEventListener("submit", async (event) => {
     if (!response.ok) throw new Error(result.error ?? "登录失败。");
     window.location.assign("/admin/");
   } catch (error) {
-    if (status) { status.textContent = error instanceof Error ? error.message : "登录失败。"; status.setAttribute("data-error", ""); }
+    if (status) {
+      status.textContent = error instanceof Error ? error.message : "登录失败。";
+      status.setAttribute("data-error", "");
+    }
   } finally {
     resetTurnstile(turnstileHost);
     if (button) button.disabled = false;
   }
 });
-
-export {};
 
 logoutButton?.addEventListener("click", async () => {
   logoutButton.disabled = true;

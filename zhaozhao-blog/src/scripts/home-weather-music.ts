@@ -1,12 +1,8 @@
-import type {
-  MusicPlaybackCommand,
-  MusicPlaybackState,
-  MusicSelection,
-} from "./music-events";
+import type { MusicPlaybackCommand, MusicPlaybackState, MusicSelection } from "./music-events";
 import {
-  WEATHER_REFRESH_MS,
   getCachedWeather,
   requestWeatherSnapshot,
+  WEATHER_REFRESH_MS,
   type WeatherSnapshot,
 } from "./weather-bus";
 
@@ -16,15 +12,8 @@ let cleanupActiveSection: (() => void) | undefined;
 
 function selectedTrackFromHeader(): MusicSelection | undefined {
   const root = document.querySelector<HTMLElement>("[data-header-music-player][data-track-id]");
-  const {
-    trackId,
-    trackTitle,
-    trackArtist,
-    trackCover,
-    trackAudio,
-    trackEmbed,
-    trackUrl,
-  } = root?.dataset ?? {};
+  const { trackId, trackTitle, trackArtist, trackCover, trackAudio, trackEmbed, trackUrl } =
+    root?.dataset ?? {};
   if (!trackId || !trackTitle || !trackEmbed || !trackUrl) return undefined;
   return {
     id: trackId,
@@ -46,7 +35,9 @@ function initializeHomeWeatherMusic(): void {
   const toggle = section.querySelector<HTMLButtonElement>("[data-weather-music-toggle]");
   const panel = section.querySelector<HTMLElement>("[data-weather-music-panel]");
   const weatherPanel = section.querySelector<HTMLElement>("[data-weather-panel]");
-  const locationRefresh = section.querySelector<HTMLButtonElement>("[data-weather-location-refresh]");
+  const locationRefresh = section.querySelector<HTMLButtonElement>(
+    "[data-weather-location-refresh]",
+  );
   const notesElement = section.querySelector<HTMLScriptElement>("[data-weather-notes]");
   const notes = JSON.parse(notesElement?.textContent ?? "{}") as WeatherNotes;
   const endpoint = section.dataset.weatherEndpoint ?? "/api/weather/";
@@ -107,11 +98,7 @@ function initializeHomeWeatherMusic(): void {
     weatherPanel?.setAttribute("aria-busy", "false");
   };
 
-  const loadWeather = async (
-    weatherEndpoint: string,
-    generation: number,
-    force: boolean,
-  ) => {
+  const loadWeather = async (weatherEndpoint: string, generation: number, force: boolean) => {
     activeWeatherAbort?.abort();
     const controller = new AbortController();
     activeWeatherAbort = controller;
@@ -131,7 +118,13 @@ function initializeHomeWeatherMusic(): void {
       }
       return false;
     } catch {
-      if (controller.signal.aborted || generation !== refreshGeneration || !drawerIsOpen() || document.hidden) return false;
+      if (
+        controller.signal.aborted ||
+        generation !== refreshGeneration ||
+        !drawerIsOpen() ||
+        document.hidden
+      )
+        return false;
       showWeatherFailure();
       return false;
     } finally {
@@ -139,13 +132,14 @@ function initializeHomeWeatherMusic(): void {
     }
   };
 
-  const currentPosition = () => new Promise<GeolocationPosition>((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: true,
-      timeout: 10_000,
-      maximumAge: 0,
+  const currentPosition = () =>
+    new Promise<GeolocationPosition>((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: true,
+        timeout: 10_000,
+        maximumAge: 0,
+      });
     });
-  });
 
   const refreshWeather = async (requestDeviceLocation = false, force = false) => {
     if (!drawerIsOpen() || document.hidden) return;
@@ -278,7 +272,7 @@ function initializeHomeWeatherMusic(): void {
       const response = await fetch(coverEndpoint, {
         headers: { accept: "application/json" },
       });
-      const result = await response.json() as { data?: Record<string, string> };
+      const result = (await response.json()) as { data?: Record<string, string> };
       if (!response.ok || !result.data) throw new Error("专辑封面读取失败");
       for (const button of section.querySelectorAll<HTMLButtonElement>("[data-track]")) {
         const coverUrl = button.dataset.trackId ? result.data[button.dataset.trackId] : undefined;
@@ -286,7 +280,8 @@ function initializeHomeWeatherMusic(): void {
       }
       const selected = selectedTrackFromHeader();
       const selectedCover = selected ? result.data[selected.id] : undefined;
-      if (selected && selectedCover?.trim()) applyMusicSelection({ ...selected, coverUrl: selectedCover });
+      if (selected && selectedCover?.trim())
+        applyMusicSelection({ ...selected, coverUrl: selectedCover });
     } catch {
       // Keep the music list usable when automatic cover lookup is unavailable.
     }
@@ -307,9 +302,8 @@ function initializeHomeWeatherMusic(): void {
     const current = section.querySelector<HTMLElement>("[data-home-music-current]");
     const duration = section.querySelector<HTMLElement>("[data-home-music-duration]");
     const vinyl = section.querySelector<HTMLElement>("[data-music-vinyl]");
-    const progressValue = state.duration > 0
-      ? Math.round((state.currentTime / state.duration) * 1000)
-      : 0;
+    const progressValue =
+      state.duration > 0 ? Math.round((state.currentTime / state.duration) * 1000) : 0;
     if (state.track) applyMusicSelection(state.track);
     if (toggle) {
       toggle.disabled = !state.canPlay;
@@ -318,12 +312,15 @@ function initializeHomeWeatherMusic(): void {
     }
     if (icon) icon.textContent = state.playing ? "❚❚" : "▶";
     if (status) {
-      status.textContent = state.error
-        ?? (!state.track
+      status.textContent =
+        state.error ??
+        (!state.track
           ? "从唱片架选择一首歌"
           : !state.canPlay
             ? "这首歌尚未配置音频地址"
-            : state.playing ? "正在播放" : "已暂停");
+            : state.playing
+              ? "正在播放"
+              : "已暂停");
     }
     if (progress) {
       progress.disabled = !state.canPlay || state.duration <= 0;
@@ -336,9 +333,11 @@ function initializeHomeWeatherMusic(): void {
   };
 
   const sendPlaybackCommand = (command: MusicPlaybackCommand) => {
-    document.dispatchEvent(new CustomEvent<MusicPlaybackCommand>("site:music-command", {
-      detail: command,
-    }));
+    document.dispatchEvent(
+      new CustomEvent<MusicPlaybackCommand>("site:music-command", {
+        detail: command,
+      }),
+    );
   };
 
   const handleToggle = () => setDrawerOpen(!drawerIsOpen());
@@ -379,23 +378,29 @@ function initializeHomeWeatherMusic(): void {
     applyMusicSelection(track);
     document.dispatchEvent(new CustomEvent<MusicSelection>("site:music-select", { detail: track }));
   };
-  const handleMusicChange = (event: CustomEvent<MusicSelection>) => applyMusicSelection(event.detail);
-  const handleMusicState = (event: CustomEvent<MusicPlaybackState>) => applyPlaybackState(event.detail);
-  const handleProgressInput = (event: Event) => sendPlaybackCommand({
-    action: "seek",
-    value: Number((event.currentTarget as HTMLInputElement).value),
-  });
-  const handleVolumeInput = (event: Event) => sendPlaybackCommand({
-    action: "volume",
-    value: Number((event.currentTarget as HTMLInputElement).value),
-  });
+  const handleMusicChange = (event: CustomEvent<MusicSelection>) =>
+    applyMusicSelection(event.detail);
+  const handleMusicState = (event: CustomEvent<MusicPlaybackState>) =>
+    applyPlaybackState(event.detail);
+  const handleProgressInput = (event: Event) =>
+    sendPlaybackCommand({
+      action: "seek",
+      value: Number((event.currentTarget as HTMLInputElement).value),
+    });
+  const handleVolumeInput = (event: Event) =>
+    sendPlaybackCommand({
+      action: "volume",
+      value: Number((event.currentTarget as HTMLInputElement).value),
+    });
 
   toggle?.addEventListener("click", handleToggle);
   locationRefresh?.addEventListener("click", handleLocationRefresh);
   section.addEventListener("click", handleMusicClick);
-  section.querySelector<HTMLInputElement>("[data-home-music-progress]")
+  section
+    .querySelector<HTMLInputElement>("[data-home-music-progress]")
     ?.addEventListener("input", handleProgressInput);
-  section.querySelector<HTMLInputElement>("[data-home-music-volume]")
+  section
+    .querySelector<HTMLInputElement>("[data-home-music-volume]")
     ?.addEventListener("input", handleVolumeInput);
   document.addEventListener("visibilitychange", handleVisibility);
   document.addEventListener("site:music-change", handleMusicChange);
@@ -412,9 +417,11 @@ function initializeHomeWeatherMusic(): void {
     toggle?.removeEventListener("click", handleToggle);
     locationRefresh?.removeEventListener("click", handleLocationRefresh);
     section.removeEventListener("click", handleMusicClick);
-    section.querySelector<HTMLInputElement>("[data-home-music-progress]")
+    section
+      .querySelector<HTMLInputElement>("[data-home-music-progress]")
       ?.removeEventListener("input", handleProgressInput);
-    section.querySelector<HTMLInputElement>("[data-home-music-volume]")
+    section
+      .querySelector<HTMLInputElement>("[data-home-music-volume]")
       ?.removeEventListener("input", handleVolumeInput);
     document.removeEventListener("visibilitychange", handleVisibility);
     document.removeEventListener("site:music-change", handleMusicChange);
@@ -428,5 +435,3 @@ function initializeHomeWeatherMusic(): void {
 initializeHomeWeatherMusic();
 document.addEventListener("astro:page-load", initializeHomeWeatherMusic);
 document.addEventListener("astro:before-swap", () => cleanupActiveSection?.());
-
-export {};

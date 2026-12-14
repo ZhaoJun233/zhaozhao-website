@@ -1,10 +1,7 @@
 import { siteConfig } from "../config/site";
 
 export type JsonLdPrimitive = string | number | boolean | null;
-export type JsonLdValue =
-  | JsonLdPrimitive
-  | JsonLdNode
-  | JsonLdValue[];
+export type JsonLdValue = JsonLdPrimitive | JsonLdNode | JsonLdValue[];
 export type JsonLdNode = { [key: string]: JsonLdValue | undefined };
 
 export type SeoImage = string | URL | { src: string };
@@ -59,9 +56,7 @@ export interface BlogPostingJsonLd extends JsonLdNode {
 const pageFilePattern = /\/[^/]+\.[a-z0-9]+$/i;
 
 function siteRoot(): string {
-  return siteConfig.siteUrl.endsWith("/")
-    ? siteConfig.siteUrl
-    : `${siteConfig.siteUrl}/`;
+  return siteConfig.siteUrl.endsWith("/") ? siteConfig.siteUrl : `${siteConfig.siteUrl}/`;
 }
 
 function withTrailingSlash(url: URL): URL {
@@ -85,10 +80,12 @@ function isoDate(value: Date | string): string {
   return (value instanceof Date ? value : new Date(value)).toISOString();
 }
 
-function buildPersonJsonLd(identity = {
-  name: siteConfig.author.name,
-  description: siteConfig.author.bio,
-}): PersonJsonLd {
+function buildPersonJsonLd(
+  identity = {
+    name: siteConfig.author.name,
+    description: siteConfig.author.bio,
+  },
+): PersonJsonLd {
   return {
     "@type": "Person",
     "@id": `${buildCanonical("/")}#person`,
@@ -103,12 +100,14 @@ export function buildCanonical(path: string | URL): string {
   return withTrailingSlash(url).href;
 }
 
-export function buildWebsiteJsonLd(identity = {
-  name: siteConfig.name,
-  description: siteConfig.description,
-  authorName: siteConfig.author.name,
-  authorBio: siteConfig.author.bio,
-}): WebsiteJsonLd {
+export function buildWebsiteJsonLd(
+  identity = {
+    name: siteConfig.name,
+    description: siteConfig.description,
+    authorName: siteConfig.author.name,
+    authorBio: siteConfig.author.bio,
+  },
+): WebsiteJsonLd {
   const root = buildCanonical("/");
 
   return {
@@ -123,9 +122,7 @@ export function buildWebsiteJsonLd(identity = {
   };
 }
 
-export function buildBlogPostingJsonLd(
-  post: BlogPostingSeoInput,
-): BlogPostingJsonLd {
+export function buildBlogPostingJsonLd(post: BlogPostingSeoInput): BlogPostingJsonLd {
   const canonical = buildCanonical(post.canonicalUrl ?? post.path);
   const authorName = post.authorName ?? siteConfig.author.name;
   const publishedAt = isoDate(post.publishedAt);

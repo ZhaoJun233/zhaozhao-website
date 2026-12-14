@@ -11,21 +11,25 @@ import {
 
 describe("weather helpers", () => {
   it("resolves a Chinese visitor IP with Amap and uses the rectangle center", async () => {
-    const fetcher = vi.fn(async (_input: RequestInfo | URL) => Response.json({
-      status: "1",
-      info: "OK",
-      infocode: "10000",
-      province: "上海市",
-      city: "上海市",
-      adcode: "310000",
-      rectangle: "121.1062,30.7798;121.9225,31.6688",
-    }));
+    const fetcher = vi.fn(async (_input: RequestInfo | URL) =>
+      Response.json({
+        status: "1",
+        info: "OK",
+        infocode: "10000",
+        province: "上海市",
+        city: "上海市",
+        adcode: "310000",
+        rectangle: "121.1062,30.7798;121.9225,31.6688",
+      }),
+    );
 
-    await expect(fetchAmapIpLocation({
-      ip: "203.0.113.8",
-      key: "test-key",
-      fetcher: fetcher as typeof fetch,
-    })).resolves.toEqual({
+    await expect(
+      fetchAmapIpLocation({
+        ip: "203.0.113.8",
+        key: "test-key",
+        fetcher: fetcher as typeof fetch,
+      }),
+    ).resolves.toEqual({
       latitude: 31.2243,
       longitude: 121.51435,
       area: "上海市",
@@ -39,27 +43,31 @@ describe("weather helpers", () => {
   });
 
   it("formats a Chinese district from Amap reverse geocoding", async () => {
-    const fetcher = vi.fn(async (_input: RequestInfo | URL) => Response.json({
-      status: "1",
-      info: "OK",
-      infocode: "10000",
-      regeocode: {
-        formatted_address: "上海市徐汇区漕河泾街道",
-        addressComponent: {
-          province: "上海市",
-          city: [],
-          district: "徐汇区",
-          adcode: "310104",
+    const fetcher = vi.fn(async (_input: RequestInfo | URL) =>
+      Response.json({
+        status: "1",
+        info: "OK",
+        infocode: "10000",
+        regeocode: {
+          formatted_address: "上海市徐汇区漕河泾街道",
+          addressComponent: {
+            province: "上海市",
+            city: [],
+            district: "徐汇区",
+            adcode: "310104",
+          },
         },
-      },
-    }));
+      }),
+    );
 
-    await expect(fetchAmapReverseGeocode({
-      latitude: 31.1837,
-      longitude: 121.4365,
-      key: "test-key",
-      fetcher: fetcher as typeof fetch,
-    })).resolves.toBe("徐汇区 · 上海市");
+    await expect(
+      fetchAmapReverseGeocode({
+        latitude: 31.1837,
+        longitude: 121.4365,
+        key: "test-key",
+        fetcher: fetcher as typeof fetch,
+      }),
+    ).resolves.toBe("徐汇区 · 上海市");
 
     const url = new URL(String(fetcher.mock.calls[0]![0]));
     expect(url.origin).toBe("https://restapi.amap.com");
@@ -84,17 +92,21 @@ describe("weather helpers", () => {
   });
 
   it("formats a Chinese locality and city from BigDataCloud", async () => {
-    const fetcher = vi.fn(async (_input: RequestInfo | URL) => Response.json({
-      locality: "徐汇区",
-      city: "上海市",
-      principalSubdivision: "上海市",
-    }));
+    const fetcher = vi.fn(async (_input: RequestInfo | URL) =>
+      Response.json({
+        locality: "徐汇区",
+        city: "上海市",
+        principalSubdivision: "上海市",
+      }),
+    );
 
-    await expect(fetchReverseGeocode({
-      latitude: 31.1837,
-      longitude: 121.4365,
-      fetcher: fetcher as typeof fetch,
-    })).resolves.toBe("徐汇区 · 上海市");
+    await expect(
+      fetchReverseGeocode({
+        latitude: 31.1837,
+        longitude: 121.4365,
+        fetcher: fetcher as typeof fetch,
+      }),
+    ).resolves.toBe("徐汇区 · 上海市");
 
     const url = new URL(String(fetcher.mock.calls[0]![0]));
     expect(url.origin).toBe("https://api.bigdatacloud.net");
@@ -103,10 +115,12 @@ describe("weather helpers", () => {
   });
 
   it("uses a stable 0.02 degree reverse-geocode cache grid", () => {
-    expect(reverseGeocodeCacheKey(31.1837, 121.4365))
-      .toBe(reverseGeocodeCacheKey(31.1841, 121.4361));
-    expect(reverseGeocodeCacheKey(31.1837, 121.4365))
-      .not.toBe(reverseGeocodeCacheKey(31.2041, 121.4565));
+    expect(reverseGeocodeCacheKey(31.1837, 121.4365)).toBe(
+      reverseGeocodeCacheKey(31.1841, 121.4361),
+    );
+    expect(reverseGeocodeCacheKey(31.1837, 121.4365)).not.toBe(
+      reverseGeocodeCacheKey(31.2041, 121.4565),
+    );
   });
 
   it("maps WMO weather codes to concise Chinese conditions", () => {

@@ -5,10 +5,7 @@ import Footer from "../components/layout/Footer.astro";
 import Header from "../components/layout/Header.astro";
 import SeoHead from "../components/seo/SeoHead.astro";
 import { getDatabase } from "../lib/cloudflare/bindings";
-import {
-  listEnabledMusicTracks,
-  type AdminMusicTrack,
-} from "../lib/database/music-repository";
+import { type AdminMusicTrack, listEnabledMusicTracks } from "../lib/database/music-repository";
 import {
   loadRuntimeNavigation,
   loadRuntimeProfile,
@@ -57,12 +54,16 @@ const [runtimeProfile, runtimeNavigation, musicTracks] = await Promise.all([
   providedTracks ?? listEnabledMusicTracks(getDatabase()),
 ]);
 const runtimeSiteTitle = `${runtimeProfile.name} - ${runtimeProfile.siteTitle}`;
-const structuredData = jsonLd ?? (type === "website" ? buildWebsiteJsonLd({
-  name: runtimeProfile.name,
-  description: runtimeProfile.description,
-  authorName: runtimeProfile.name,
-  authorBio: runtimeProfile.bio,
-}) : undefined);
+const structuredData =
+  jsonLd ??
+  (type === "website"
+    ? buildWebsiteJsonLd({
+        name: runtimeProfile.name,
+        description: runtimeProfile.description,
+        authorName: runtimeProfile.name,
+        authorBio: runtimeProfile.bio,
+      })
+    : undefined);
 const themeBootstrap = `(() => { try { const saved = localStorage.getItem("zhaozhao-theme"); const preference = saved === "light" || saved === "dark" || saved === "system" ? saved : "system"; const theme = preference === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : preference; document.documentElement.dataset.theme = theme; document.documentElement.style.colorScheme = theme; } catch { document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } })();`;
 ---
 

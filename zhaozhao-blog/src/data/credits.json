@@ -17,9 +17,24 @@
     "heading": "站点建立在这些项目之上",
     "linkLabel": "项目主页",
     "items": [
-      { "name": "Astro", "role": "服务端渲染与页面框架", "license": "MIT", "url": "https://github.com/withastro/astro" },
-      { "name": "Lucide", "role": "界面图标", "license": "ISC", "url": "https://github.com/lucide-icons/lucide" },
-      { "name": "Marked", "role": "运行时 Markdown 渲染", "license": "MIT", "url": "https://github.com/markedjs/marked" }
+      {
+        "name": "Astro",
+        "role": "服务端渲染与页面框架",
+        "license": "MIT",
+        "url": "https://github.com/withastro/astro"
+      },
+      {
+        "name": "Lucide",
+        "role": "界面图标",
+        "license": "ISC",
+        "url": "https://github.com/lucide-icons/lucide"
+      },
+      {
+        "name": "Marked",
+        "role": "运行时 Markdown 渲染",
+        "license": "MIT",
+        "url": "https://github.com/markedjs/marked"
+      }
     ]
   }
 }

@@ -2,8 +2,8 @@
 import { FileUp, Pencil, Plus, Save, Trash2, X } from "lucide-astro";
 import AdminShell from "../../components/admin/AdminShell.astro";
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import { listCategories, listPosts } from "../../lib/database/admin-repository";
 import { getDatabase } from "../../lib/cloudflare/bindings";
+import { listCategories, listPosts } from "../../lib/database/admin-repository";
 
 const database = getDatabase();
 const [posts, categoryRows] = await Promise.all([listPosts(database), listCategories(database)]);

@@ -1,5 +1,5 @@
-import profile from "../data/profile.json";
 import { navigationContent } from "../data/content";
+import profile from "../data/profile.json";
 
 export type NavigationItem = { label: string; href: string };
 export type SiteConfig = {
@@ -34,6 +34,6 @@ export const siteConfig: SiteConfig = {
     repo: import.meta.env.PUBLIC_GISCUS_REPO,
     repoId: import.meta.env.PUBLIC_GISCUS_REPO_ID,
     category: import.meta.env.PUBLIC_GISCUS_CATEGORY,
-    categoryId: import.meta.env.PUBLIC_GISCUS_CATEGORY_ID
-  }
+    categoryId: import.meta.env.PUBLIC_GISCUS_CATEGORY_ID,
+  },
 };

@@ -7,9 +7,7 @@ type NavigationSetting = {
   footer: Record<string, string>;
 };
 
-const migration = env.TEST_MIGRATIONS.find(
-  ({ name }) => name === "0009_remove_now_navigation.sql",
-);
+const migration = env.TEST_MIGRATIONS.find(({ name }) => name === "0009_remove_now_navigation.sql");
 
 async function applyMigration(): Promise<void> {
   if (!migration) throw new Error("0009_remove_now_navigation.sql migration is missing");

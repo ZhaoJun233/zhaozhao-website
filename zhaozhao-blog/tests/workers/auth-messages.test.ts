@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
 import {
   authenticateAdminSession,
   createAdminSession,
@@ -18,32 +18,31 @@ describe("D1 administrator sessions", () => {
   it("stores only a digest and authenticates the issued token", async () => {
     const now = new Date("2026-07-16T10:00:00.000Z");
     const session = await createAdminSession(env.DB, now, undefined, env.ADMIN_SESSION_SECRET);
-    const stored = await env.DB.prepare(
-      "SELECT token_digest FROM admin_sessions",
-    ).first<{ token_digest: string }>();
+    const stored = await env.DB.prepare("SELECT token_digest FROM admin_sessions").first<{
+      token_digest: string;
+    }>();
 
     expect(verifyAdminPassword("test-admin-password", env.ADMIN_PASSWORD)).toBe(true);
     expect(session.token).toHaveLength(64);
     expect(stored?.token_digest).not.toBe(session.token);
-    expect((await authenticateAdminSession(
-      env.DB,
-      session.token,
-      now,
-      env.ADMIN_SESSION_SECRET,
-    ))?.expiresAt)
-      .toEqual(session.expiresAt);
+    expect(
+      (await authenticateAdminSession(env.DB, session.token, now, env.ADMIN_SESSION_SECRET))
+        ?.expiresAt,
+    ).toEqual(session.expiresAt);
   });
 
   it("rejects expiry and deletes sessions on logout", async () => {
     const createdAt = new Date("2026-07-01T00:00:00.000Z");
     const expired = await createAdminSession(env.DB, createdAt, 1_000, env.ADMIN_SESSION_SECRET);
 
-    expect(await authenticateAdminSession(
-      env.DB,
-      expired.token,
-      new Date("2026-07-01T00:00:02.000Z"),
-      env.ADMIN_SESSION_SECRET,
-    )).toBeNull();
+    expect(
+      await authenticateAdminSession(
+        env.DB,
+        expired.token,
+        new Date("2026-07-01T00:00:02.000Z"),
+        env.ADMIN_SESSION_SECRET,
+      ),
+    ).toBeNull();
 
     const active = await createAdminSession(
       env.DB,
@@ -52,12 +51,9 @@ describe("D1 administrator sessions", () => {
       env.ADMIN_SESSION_SECRET,
     );
     await deleteAdminSession(env.DB, active.token, env.ADMIN_SESSION_SECRET);
-    expect(await authenticateAdminSession(
-      env.DB,
-      active.token,
-      undefined,
-      env.ADMIN_SESSION_SECRET,
-    )).toBeNull();
+    expect(
+      await authenticateAdminSession(env.DB, active.token, undefined, env.ADMIN_SESSION_SECRET),
+    ).toBeNull();
   });
 });
 

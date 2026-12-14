@@ -33,10 +33,7 @@ function updateControls(preference: ThemePreference): void {
     if (label) label.textContent = `主题：${themeLabels[preference]}`;
 
     control.querySelectorAll<HTMLButtonElement>("[data-theme-option]").forEach((option) => {
-      option.setAttribute(
-        "aria-checked",
-        String(option.dataset.themeOption === preference),
-      );
+      option.setAttribute("aria-checked", String(option.dataset.themeOption === preference));
     });
   });
 }

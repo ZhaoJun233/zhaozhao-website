@@ -17,18 +17,17 @@ export function losslessWebpName(name: string): string {
 export async function isAnimatedWebp(file: Blob): Promise<boolean> {
   if (file.type.toLowerCase() !== "image/webp" || file.size < 21) return false;
   const bytes = new Uint8Array(await file.slice(0, 21).arrayBuffer());
-  const signature = (start: number, value: string) => (
-    [...value].every((character, index) => bytes[start + index] === character.charCodeAt(0))
+  const signature = (start: number, value: string) =>
+    [...value].every((character, index) => bytes[start + index] === character.charCodeAt(0));
+  return (
+    signature(0, "RIFF") &&
+    signature(8, "WEBP") &&
+    signature(12, "VP8X") &&
+    Boolean(bytes[20]! & 0x02)
   );
-  return signature(0, "RIFF")
-    && signature(8, "WEBP")
-    && signature(12, "VP8X")
-    && Boolean(bytes[20]! & 0x02);
 }
 
-export async function compressArticleImage(
-  file: File,
-): Promise<ArticleImageCompressionResult> {
+export async function compressArticleImage(file: File): Promise<ArticleImageCompressionResult> {
   const type = file.type.toLowerCase();
   const unchanged = (animationPreserved = false): ArticleImageCompressionResult => ({
     file,
@@ -39,7 +38,7 @@ export async function compressArticleImage(
 
   if (type === "image/gif") return unchanged(true);
   if (!losslessImageTypes.has(type)) return unchanged();
-  if (type === "image/webp" && await isAnimatedWebp(file)) return unchanged(true);
+  if (type === "image/webp" && (await isAnimatedWebp(file))) return unchanged(true);
 
   const bitmap = await createImageBitmap(file);
   try {
