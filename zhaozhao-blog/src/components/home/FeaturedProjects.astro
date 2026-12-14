@@ -25,6 +25,16 @@ const statusLabels = copy.statusLabels;
     <div class="projects-grid">
       {projects.map((project) => (
         <article class="project-card">
+          {project.data.coverUrl && (
+            <div class="project-card__media">
+              <img
+                src={project.data.coverUrl}
+                alt={`${project.data.title} 封面`}
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+          )}
           <div class="project-card-topline">
             <span class:list={["project-status", `project-status-${project.data.status}`]}>
               <i aria-hidden="true"></i>{statusLabels[project.data.status]}
@@ -77,6 +87,28 @@ const statusLabels = copy.statusLabels;
     border-color: var(--color-border-accent);
     box-shadow: var(--shadow-card-hover);
     transform: translateY(-2px);
+  }
+
+  .project-card__media {
+    margin-block-end: 1.05rem;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-soft);
+  }
+
+  .project-card__media img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: transform var(--transition-base);
+  }
+
+  .project-card:hover .project-card__media img {
+    transform: scale(1.025);
   }
 
   .project-card-topline {
@@ -227,12 +259,14 @@ const statusLabels = copy.statusLabels;
 
   @media (prefers-reduced-motion: reduce) {
     .project-card,
+    .project-card__media img,
     .project-card h3 a,
     .project-link {
       transition: none;
     }
 
-    .project-card:hover {
+    .project-card:hover,
+    .project-card:hover .project-card__media img {
       transform: none;
     }
   }
