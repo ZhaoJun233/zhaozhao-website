@@ -57,5 +57,10 @@ export default async function globalSetup() {
     } catch {}
   }
   stopRecordedServer();
-  throw new Error(`Playwright Worker preview did not start. See ${logPath}.`);
+  const logTail = existsSync(logPath)
+    ? readFileSync(logPath, "utf8").split(/\r?\n/).slice(-30).join("\n")
+    : "";
+  throw new Error(
+    `Playwright Worker preview did not start. See ${logPath}.${logTail ? `\n${logTail}` : ""}`,
+  );
 }
