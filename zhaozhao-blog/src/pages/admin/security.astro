@@ -1,0 +1,118 @@
+---
+import { env } from "cloudflare:workers";
+import { KeyRound, MailCheck, ShieldCheck } from "lucide-astro";
+import AdminShell from "../../components/admin/AdminShell.astro";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { ADMIN_VERIFICATION_EMAIL, getStoredAdminCredential } from "../../lib/admin/password-store";
+import { getDatabase } from "../../lib/cloudflare/bindings";
+
+const credential = await getStoredAdminCredential(getDatabase());
+const emailReady = Boolean(env.RESEND_API_KEY?.trim());
+---
+
+<AdminLayout title="账号安全">
+  <AdminShell active="security" title="账号安全" description="通过域名邮箱验证码修改后台管理员密码。">
+    <div class="admin-security" data-admin-security>
+      <section class="admin-panel admin-security__card">
+        <div class="admin-panel__header">
+          <div>
+            <h2>管理员密码修改</h2>
+            <p>所有修改都必须向 <strong>{ADMIN_VERIFICATION_EMAIL}</strong> 发送一次性 6 位验证码校验后才生效。</p>
+          </div>
+          <span class:list={["admin-badge", { "admin-badge--muted": !credential }]} data-password-source-badge>
+            {credential ? `已启用自定义密码 · ${credential.updatedAt.slice(0, 10)}` : "当前使用环境变量初始密码"}
+          </span>
+        </div>
+
+        <div class="admin-security__body">
+          <div class="admin-security__notice" role="status">
+            <MailCheck size={18} aria-hidden="true" />
+            <div>
+              <strong>验证邮箱：{ADMIN_VERIFICATION_EMAIL}</strong>
+              <p>
+                {emailReady
+                  ? "验证码有效期 10 分钟，修改密码后其他设备的后台会话会自动退出。"
+                  : "当前环境尚未配置 RESEND_API_KEY，需在 Cloudflare Worker Secrets 中配置后才能发送验证码邮件。"}
+              </p>
+            </div>
+          </div>
+
+          <form class="admin-form" data-password-change-form>
+            <div class="admin-field">
+              <label for="security-current-password">当前密码</label>
+              <input
+                id="security-current-password"
+                name="currentPassword"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+
+            <div class="admin-field">
+              <label for="security-email-code">邮箱验证码（6 位数字）</label>
+              <div class="admin-security__code-row">
+                <input
+                  id="security-email-code"
+                  name="code"
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]{6}"
+                  maxlength="6"
+                  autocomplete="one-time-code"
+                  placeholder="输入发往 zhao@zhao233.xyz 的 6 位验证码"
+                  required
+                />
+                <button
+                  class="admin-button"
+                  type="button"
+                  data-send-password-code
+                  disabled={!emailReady}
+                >
+                  <KeyRound size={15} aria-hidden="true" />
+                  <span>发送验证码</span>
+                </button>
+              </div>
+              <p class="admin-status admin-security__code-status" data-password-code-status aria-live="polite"></p>
+            </div>
+
+            <div class="admin-security__pair">
+              <div class="admin-field">
+                <label for="security-new-password">新密码（至少 10 位）</label>
+                <input
+                  id="security-new-password"
+                  name="newPassword"
+                  type="password"
+                  minlength="10"
+                  maxlength="128"
+                  autocomplete="new-password"
+                  required
+                />
+              </div>
+              <div class="admin-field">
+                <label for="security-confirm-password">确认新密码</label>
+                <input
+                  id="security-confirm-password"
+                  name="confirmPassword"
+                  type="password"
+                  minlength="10"
+                  maxlength="128"
+                  autocomplete="new-password"
+                  required
+                />
+              </div>
+            </div>
+
+            <p class="admin-status" data-password-change-status aria-live="polite"></p>
+            <div class="admin-form__actions">
+              <button class="admin-button admin-button--primary" type="submit">
+                <ShieldCheck size={15} aria-hidden="true" />
+                <span>确认修改密码</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </AdminShell>
+</AdminLayout>

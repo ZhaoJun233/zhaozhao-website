@@ -127,3 +127,74 @@ export async function sendGuestbookNotification(
     };
   }
 }
+
+export interface PasswordChangeCodeEmailInput {
+  id: string;
+  code: string;
+  recipient: string;
+  expiresMinutes: number;
+  apiKey?: string;
+  from?: string;
+  siteUrl?: string;
+}
+
+export function buildPasswordChangeCodePayload(
+  input: Omit<PasswordChangeCodeEmailInput, "apiKey" | "id">,
+) {
+  const from = sanitizeHeaderLine(input.from?.trim() || DEFAULT_FROM);
+  const to = [sanitizeHeaderLine(input.recipient)];
+  const siteHost = (input.siteUrl?.trim() || "https://zhao233.xyz")
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "");
+  const subject = `[${siteHost}] 后台密码修改验证码：${input.code}`;
+
+  const text = [
+    "你正在修改博客后台管理员密码。",
+    "",
+    `本次邮箱验证码：${input.code}`,
+    `有效期：${input.expiresMinutes} 分钟（仅可使用一次）`,
+    "",
+    "如非本人操作，请忽略此邮件并尽快检查后台登录状态。",
+  ].join("\n");
+
+  const html = [
+    "<p>你正在修改博客后台管理员密码。</p>",
+    `<p style="margin:16px 0;font-size:28px;font-weight:700;letter-spacing:6px;font-family:monospace;color:#1a365d;">${escapeHtml(input.code)}</p>`,
+    `<p>验证码 <strong>${input.expiresMinutes} 分钟</strong>内有效，仅可使用一次。</p>`,
+    '<p style="color:#718096;font-size:13px;">如非本人操作，请忽略此邮件并尽快检查后台登录状态。</p>',
+  ].join("");
+
+  return { from, to, subject, text, html };
+}
+
+export async function sendPasswordChangeCodeEmail(
+  input: PasswordChangeCodeEmailInput,
+  fetcher: typeof fetch = fetch,
+): Promise<NotificationResult> {
+  const apiKey = input.apiKey?.trim();
+  if (!apiKey) return { sent: false, skipped: true };
+
+  const payload = buildPasswordChangeCodePayload(input);
+  try {
+    const response = await fetcher(RESEND_EMAILS_URL, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+        "idempotency-key": `password-code-${input.id}`,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8_000),
+    });
+
+    if (!response.ok) {
+      return { sent: false, error: `resend_http_${response.status}` };
+    }
+    return { sent: true };
+  } catch (error) {
+    return {
+      sent: false,
+      error: error instanceof Error ? error.message : "unknown_error",
+    };
+  }
+}

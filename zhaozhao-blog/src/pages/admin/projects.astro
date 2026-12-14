@@ -1,5 +1,5 @@
 ---
-import { Pencil, Plus, Save, Trash2, X } from "lucide-astro";
+import { FileUp, Pencil, Plus, Save, Trash2, X } from "lucide-astro";
 import AdminShell from "../../components/admin/AdminShell.astro";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getDatabase } from "../../lib/cloudflare/bindings";
@@ -27,7 +27,7 @@ const statusLabel = { active: "进行中", completed: "已完成", archived: "�
 ---
 
 <AdminLayout title="项目管理">
-  <AdminShell active="projects" title="项目管理" description="维护项目正文、状态、链接和首页精选。">
+  <AdminShell active="projects" title="项目管理" description="维护项目正文、封面、状态、链接和首页精选。">
     <button slot="actions" class="admin-button admin-button--primary" type="button" data-create-record><Plus size={16} />新建项目</button>
     <div class="admin-split" data-record-page>
       <section class="admin-panel" style="margin:0">
@@ -40,18 +40,39 @@ const statusLabel = { active: "进行中", completed: "已完成", archived: "�
           </tr>)}
         </tbody></table></div>
       </section>
-      <aside class="admin-editor"><h2 data-editor-title>新增内容</h2><p>外部链接留空时不会在前台展示。</p>
-        <form class="admin-form" data-record-form><input type="hidden" name="id" />
-          <div class="admin-field"><label for="project-title">标题</label><input id="project-title" name="title" required /></div>
-          <div class="admin-field"><label for="project-slug">Slug</label><input id="project-slug" name="slug" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required /></div>
+      <aside class="admin-editor"><h2 data-editor-title>新增内容</h2><p>封面直接上传即可，无需手填路径；外部链接留空时不会在前台展示。</p>
+        <form class="admin-form" data-record-form><input type="hidden" name="id" /><input type="hidden" name="cover" />
+          <div class="admin-field"><label for="project-title">标题</label><input id="project-title" name="title" autocomplete="off" required /></div>
           <div class="admin-field"><label for="project-description">摘要</label><textarea id="project-description" name="description" required></textarea></div>
           <div class="admin-field"><label for="project-date">日期</label><input id="project-date" name="date" type="date" required /></div>
           <div class="admin-field"><label for="project-status">状态</label><select id="project-status" name="status" required><option value="active">进行中</option><option value="completed">已完成</option><option value="archived">已归档</option></select></div>
-          <div class="admin-field"><label for="project-tags">标签</label><input id="project-tags" name="tags" required /></div>
+          <div class="admin-field"><label for="project-tags">标签</label><input id="project-tags" name="tags" placeholder="Astro, TypeScript" required /></div>
+          <div class="admin-field">
+            <span>项目封面（可选）</span>
+            <div class="admin-project-cover-uploader" data-record-cover-uploader>
+              <div class="admin-project-cover-uploader__preview">
+                <img src="" alt="项目封面预览" data-record-cover-image hidden />
+                <p data-record-cover-empty>拖入或选择一张封面图，上传后自动填入。</p>
+              </div>
+              <div class="admin-project-cover-uploader__actions">
+                <label class="admin-button admin-button--small admin-post-file-button" for="project-cover-upload" role="button">
+                  <FileUp size={14} /><span>上传封面</span>
+                </label>
+                <input id="project-cover-upload" class="admin-post-file-input" type="file" accept="image/*" data-record-cover-upload />
+                <button class="admin-button admin-button--small admin-button--danger" type="button" data-record-cover-clear><Trash2 size={14} />清除</button>
+              </div>
+              <p class="admin-post-media__status" data-record-cover-status aria-live="polite"></p>
+            </div>
+          </div>
           <div class="admin-field"><label for="project-body">Markdown 正文</label><textarea id="project-body" name="body" data-body required></textarea></div>
-          <div class="admin-field"><label for="project-cover">封面路径</label><input id="project-cover" name="cover" /></div>
-          <div class="admin-field"><label for="project-repository">仓库链接</label><input id="project-repository" name="repositoryUrl" type="url" /></div>
-          <div class="admin-field"><label for="project-demo">演示链接</label><input id="project-demo" name="demoUrl" type="url" /></div>
+          <div class="admin-field"><label for="project-repository">仓库链接</label><input id="project-repository" name="repositoryUrl" type="url" placeholder="https://github.com/..." /></div>
+          <div class="admin-field"><label for="project-demo">演示链接</label><input id="project-demo" name="demoUrl" type="url" placeholder="https://..." /></div>
+          <details class="admin-post-advanced-fields">
+            <summary><span>自定义网址路径（Slug）</span><code data-record-slug-preview>/projects/…/</code></summary>
+            <div class="admin-post-advanced-fields__grid">
+              <div class="admin-field"><label for="project-slug">Slug</label><input id="project-slug" name="slug" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" autocomplete="off" /><span>已自动生成，无需手填。</span></div>
+            </div>
+          </details>
           <label class="admin-field--check"><input name="featured" type="checkbox" />首页精选</label>
           <p class="admin-status" data-record-status aria-live="polite"></p>
           <div class="admin-form__actions"><button class="admin-button admin-button--primary" type="submit"><Save size={15} />保存项目</button><button class="admin-button" type="button" data-cancel-edit><X size={15} />清空</button></div>
