@@ -21,7 +21,7 @@ jobs:
         id: probe
         shell: bash
         run: |
-          endpoint="https://zhao233.xyz/api/health?deep=1"
+          endpoint="https://zhao233.xyz/api/health/?deep=1"
           ok="false"
           status_code="000"
           body=""
@@ -85,7 +85,7 @@ jobs:
 
               const details = [
                 `探测时间：\`${now}\``,
-                `目标接口：\`https://zhao233.xyz/api/health?deep=1\``,
+                `目标接口：\`https://zhao233.xyz/api/health/?deep=1\``,
                 `HTTP 状态码：\`${status}\``,
                 `响应摘要：`,
                 "```json",
