@@ -1,3 +1,4 @@
+import { formatAdminError, readAdminJsonResponse } from "../lib/admin/http-client";
 import { mountTurnstile, resetTurnstile } from "./turnstile";
 
 const loginForm = document.querySelector<HTMLFormElement>("[data-admin-login]");
@@ -24,8 +25,8 @@ loginForm?.addEventListener("submit", async (event) => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ password, turnstileToken }),
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error ?? "登录失败。");
+    const result = await readAdminJsonResponse(response, "登录失败");
+    if (!response.ok) throw new Error(formatAdminError(result, "登录失败。"));
     window.location.assign("/admin/");
   } catch (error) {
     if (status) {

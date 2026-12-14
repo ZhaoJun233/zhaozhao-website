@@ -6,8 +6,11 @@ import {
   deleteAdminSession,
   readAdminSessionToken,
   serializeAdminSessionCookie,
-  verifyAdminPassword,
 } from "../../../../lib/admin/auth";
+import {
+  hasConfiguredAdminPassword,
+  verifyEffectiveAdminPassword,
+} from "../../../../lib/admin/password-store";
 import {
   clearRateLimit,
   hashRateLimitKey,
@@ -26,7 +29,7 @@ function noStore(headers: HeadersInit = {}): HeadersInit {
 }
 
 export const POST: APIRoute = async ({ request }) => {
-  if (!env.ADMIN_PASSWORD) {
+  if (!(await hasConfiguredAdminPassword(env.DB, env.ADMIN_PASSWORD))) {
     return Response.json({ error: "后台密码尚未配置。" }, { status: 503, headers: noStore() });
   }
   const ip = resolveClientIp(request);
@@ -59,7 +62,7 @@ export const POST: APIRoute = async ({ request }) => {
       { status: 403, headers: noStore() },
     );
   }
-  if (!verifyAdminPassword(password, env.ADMIN_PASSWORD)) {
+  if (!(await verifyEffectiveAdminPassword(env.DB, password, env.ADMIN_PASSWORD))) {
     await recordRateLimitHit(env.DB, {
       scope: RATE_LIMIT_SCOPE,
       keyHash,

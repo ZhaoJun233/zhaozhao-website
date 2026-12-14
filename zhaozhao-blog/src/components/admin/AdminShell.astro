@@ -5,6 +5,7 @@ import {
   FolderKanban,
   Gauge,
   HeartHandshake,
+  KeyRound,
   LayoutTemplate,
   LogOut,
   MessageSquareText,
@@ -24,7 +25,8 @@ interface Props {
     | "friends"
     | "messages"
     | "content"
-    | "data";
+    | "data"
+    | "security";
   title: string;
   description: string;
 }
@@ -39,6 +41,7 @@ const navigation = [
   { key: "messages", label: "留言", href: "/admin/messages/", icon: MessageSquareText },
   { key: "content", label: "页面内容", href: "/admin/content/", icon: LayoutTemplate },
   { key: "data", label: "数据与备份", href: "/admin/data/", icon: Boxes },
+  { key: "security", label: "账号安全", href: "/admin/security/", icon: KeyRound },
 ] as const;
 ---
 

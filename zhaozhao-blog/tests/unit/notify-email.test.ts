@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { AdminMessage } from "../../src/lib/database/message-repository";
 import {
   buildGuestbookNotificationPayload,
+  buildPasswordChangeCodePayload,
   sendGuestbookNotification,
+  sendPasswordChangeCodeEmail,
 } from "../../src/lib/notify-email";
 
 const sampleMessage: AdminMessage = {
@@ -79,5 +81,38 @@ describe("guestbook email notification", () => {
         networkErrorFetcher,
       ),
     ).toEqual({ sent: false, error: "timeout" });
+  });
+
+  it("builds and sends password change verification code emails via Resend", async () => {
+    const payload = buildPasswordChangeCodePayload({
+      code: "482910",
+      recipient: "zhao@zhao233.xyz",
+      expiresMinutes: 10,
+      siteUrl: "https://zhao233.xyz/",
+    });
+    expect(payload.to).toEqual(["zhao@zhao233.xyz"]);
+    expect(payload.subject).toBe("[zhao233.xyz] 后台密码修改验证码：482910");
+    expect(payload.html).toContain("482910");
+
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify({ id: "code-email-1" }), { status: 200 }));
+    const result = await sendPasswordChangeCodeEmail(
+      {
+        id: "code-uuid-1",
+        code: "482910",
+        recipient: "zhao@zhao233.xyz",
+        expiresMinutes: 10,
+        apiKey: "re_test_key",
+      },
+      fetcher,
+    );
+    expect(result).toEqual({ sent: true });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const [, init] = fetcher.mock.calls[0]!;
+    expect(init?.headers).toMatchObject({
+      authorization: "Bearer re_test_key",
+      "idempotency-key": "password-code-code-uuid-1",
+    });
   });
 });

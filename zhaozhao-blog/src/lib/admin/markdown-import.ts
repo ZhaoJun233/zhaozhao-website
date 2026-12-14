@@ -1,24 +1,74 @@
+import { createHash } from "node:crypto";
 import { basename, extname } from "node:path";
+import { z } from "astro/zod";
 import matter from "gray-matter";
-import { taxonomySlug } from "../slug";
 import { AdminHttpError } from "./http";
-import { type PostInput, postInputSchema } from "./schemas";
+import {
+  extractFirstHeading,
+  extractPlainTextSummary,
+  findRelativeImagesInMarkdown,
+  isRelativeAssetPath,
+  normalizeAutoSlug,
+} from "./post-authoring";
 
 export const maxMarkdownImportBytes = 2 * 1024 * 1024;
 
-export function findRelativeMarkdownImages(body: string): string[] {
-  const images: string[] = [];
-  const seen = new Set<string>();
-  for (const match of body.matchAll(
-    /!\[[^\]]*\]\((?:<)?([^\s)>]+)(?:>)?(?:\s+['"][^'"]*['"])?\)/g,
-  )) {
-    const url = match[1];
-    if (url && !/^(?:\/|https?:\/\/|data:)/i.test(url) && !seen.has(url)) {
-      seen.add(url);
-      images.push(url);
-    }
+export interface MarkdownImportedPost {
+  slug: string;
+  title: string;
+  description: string;
+  body: string;
+  publishedAt: string;
+  updatedAt?: string;
+  draft: boolean;
+  category: string;
+  tags: string[];
+  cover?: string;
+  coverAlt?: string;
+  featured: boolean;
+  series?: string;
+  canonicalUrl?: string;
+}
+
+const dateText = z.union([z.string(), z.date()]).transform((value, context) => {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    context.addIssue({ code: "custom", message: "日期格式不正确。" });
+    return z.NEVER;
   }
-  return images;
+  return date.toISOString();
+});
+
+const httpUrl = z
+  .string()
+  .trim()
+  .refine((value) => {
+    try {
+      return /^https?:$/.test(new URL(value).protocol);
+    } catch {
+      return false;
+    }
+  }, "链接必须以 http:// 或 https:// 开头，并填写完整地址。");
+
+const importPostSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug 只能包含小写字母、数字和连字符。"),
+  title: z.string().trim().min(1),
+  description: z.string().trim(),
+  body: z.string(),
+  publishedAt: dateText,
+  updatedAt: dateText.optional(),
+  draft: z.boolean().default(true),
+  category: z.string().trim(),
+  tags: z.array(z.string().trim().min(1)).max(8),
+  cover: z.string().trim().min(1).optional(),
+  coverAlt: z.string().trim().min(1).optional(),
+  featured: z.boolean().default(false),
+  series: z.string().trim().min(1).optional(),
+  canonicalUrl: httpUrl.optional(),
+});
+
+export function findRelativeMarkdownImages(body: string): string[] {
+  return findRelativeImagesInMarkdown(body);
 }
 
 function text(value: unknown): string | undefined {
@@ -40,14 +90,17 @@ function tags(value: unknown): string[] {
     : typeof value === "string"
       ? value.split(/[,，\n]/)
       : [];
-  return items.map(text).filter((item): item is string => Boolean(item));
+  return items
+    .map(text)
+    .filter((item): item is string => Boolean(item))
+    .slice(0, 8);
 }
 
 export function parseMarkdownPostImport(
   filename: string,
   source: string,
   now: Date = new Date(),
-): PostInput {
+): MarkdownImportedPost {
   const extension = extname(filename).toLowerCase();
   if (![".md", ".markdown"].includes(extension)) {
     throw new AdminHttpError(415, "只支持 .md 或 .markdown 文件。");
@@ -58,17 +111,27 @@ export function parseMarkdownPostImport(
 
   const parsed = matter(source);
   const data = parsed.data as Record<string, unknown>;
-  const rawSlug = text(data.slug) ?? basename(filename, extension);
-  const normalizedSlug = taxonomySlug(rawSlug);
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug)) {
-    throw new AdminHttpError(422, "文件名不能生成有效 Slug，请在 frontmatter 中填写英文 slug。");
-  }
+  const fileBase = basename(filename, extension).trim();
+  const fallbackHash = createHash("sha256")
+    .update(`${filename}\n${source.slice(0, 512)}`, "utf8")
+    .digest("hex")
+    .slice(0, 8);
+  const rawSlug = text(data.slug) ?? fileBase;
+  const normalizedSlug = normalizeAutoSlug(rawSlug, fallbackHash, now);
+  const title =
+    text(data.title) ?? extractFirstHeading(parsed.content) ?? (fileBase || "未命名文章");
+  const description =
+    text(data.description) ?? text(data.summary) ?? extractPlainTextSummary(parsed.content) ?? "";
   const categoryValue = Array.isArray(data.category) ? data.category[0] : data.category;
+  const rawCover = text(data.cover ?? data.image ?? data.heroImage);
+  const validCover = rawCover && !isRelativeAssetPath(rawCover) ? rawCover : undefined;
+  const rawCoverAlt = text(data.coverAlt ?? data.imageAlt ?? data.heroImageAlt);
+  const coverAlt = validCover ? (rawCoverAlt ?? title) : undefined;
 
-  return postInputSchema.parse({
+  return importPostSchema.parse({
     slug: normalizedSlug,
-    title: text(data.title) ?? "",
-    description: text(data.description) ?? text(data.summary) ?? "",
+    title,
+    description,
     body: parsed.content,
     publishedAt: data.publishedAt ?? data.date ?? data.pubDate ?? now,
     ...((data.updatedAt ?? data.updated ?? data.lastmod)
@@ -77,12 +140,8 @@ export function parseMarkdownPostImport(
     draft: boolean(data.draft, true),
     category: text(categoryValue) ?? "",
     tags: tags(data.tags),
-    ...(text(data.cover ?? data.image ?? data.heroImage)
-      ? { cover: text(data.cover ?? data.image ?? data.heroImage) }
-      : {}),
-    ...(text(data.coverAlt ?? data.imageAlt ?? data.heroImageAlt)
-      ? { coverAlt: text(data.coverAlt ?? data.imageAlt ?? data.heroImageAlt) }
-      : {}),
+    ...(validCover ? { cover: validCover } : {}),
+    ...(coverAlt ? { coverAlt } : {}),
     featured: boolean(data.featured, false),
     ...(text(data.series) ? { series: text(data.series) } : {}),
     ...(text(data.canonicalUrl ?? data.canonical)
@@ -95,7 +154,14 @@ export function buildMarkdownImportPreview(
   filename: string,
   source: string,
   now: Date = new Date(),
-): { post: PostInput; relativeImages: string[] } {
+): { post: MarkdownImportedPost; relativeImages: string[] } {
   const post = parseMarkdownPostImport(filename, source, now);
-  return { post, relativeImages: findRelativeMarkdownImages(post.body) };
+  const parsed = matter(source);
+  const data = parsed.data as Record<string, unknown>;
+  const rawCover = text(data.cover ?? data.image ?? data.heroImage);
+  const relativeImages = findRelativeMarkdownImages(post.body);
+  if (rawCover && isRelativeAssetPath(rawCover) && !relativeImages.includes(rawCover)) {
+    relativeImages.unshift(rawCover);
+  }
+  return { post, relativeImages };
 }

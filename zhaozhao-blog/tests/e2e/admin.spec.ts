@@ -15,6 +15,13 @@ async function loginAsAdministrator(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "后台概览" })).toBeVisible();
 }
 
+async function openPostAdvancedSettings(page: Page) {
+  const advanced = page.locator("[data-post-advanced]");
+  if ((await advanced.getAttribute("open")) === null) {
+    await advanced.locator("summary").click();
+  }
+}
+
 async function startNewPost(page: Page) {
   await page.getByRole("button", { name: "新建文章" }).click();
   await expect(page.getByLabel("标题")).toBeFocused();
@@ -127,8 +134,12 @@ tags: 测试, Markdown
 `),
     });
     await expect(page.getByLabel("标题")).toHaveValue(importedTitle);
+    await expect(page.locator("[data-post-slug-preview]")).toHaveText(`/posts/${importedSlug}/`);
+    await openPostAdvancedSettings(page);
     await expect(page.getByLabel("Slug")).toHaveValue(importedSlug);
-    await expect(page.getByLabel("摘要")).toHaveValue("验证后台能够直接导入 Markdown 文件。");
+    await expect(page.getByLabel("摘要（可选）")).toHaveValue(
+      "验证后台能够直接导入 Markdown 文件。",
+    );
     await expect(page.getByRole("textbox", { name: "Markdown 正文" })).toHaveValue(/导入正文。/);
     await expect(page.getByLabel("保存为草稿")).toBeChecked();
     await page.getByRole("button", { name: "保存文章" }).click();
@@ -501,15 +512,16 @@ test("administrator manages article images", async ({ page, request }, testInfo)
     await startNewPost(page);
     draftTokens.push(await page.locator('input[name="draftToken"]').inputValue());
     await page.getByLabel("标题").fill(title);
+    await openPostAdvancedSettings(page);
     await page.getByLabel("Slug").fill(slug);
-    await page.getByLabel("摘要").fill("验证封面、正文图片、共享引用与删除清理。");
-    await page.getByLabel("分类").selectOption({ label: "开发" });
-    await page.getByLabel("标签").fill("测试, 图片");
     await page.getByLabel("发布日期").fill("2026-07-17");
+    await page.getByLabel("摘要（可选）").fill("验证封面、正文图片、共享引用与删除清理。");
+    await page.getByLabel("分类").selectOption({ label: "开发" });
+    await page.getByLabel("标签（可选）").fill("测试, 图片");
     const markdownBody = page.getByRole("textbox", { name: "Markdown 正文" });
     await markdownBody.fill("正文开始。\n");
     await page.locator("[data-post-cover-upload]").setInputFiles("tests/fixtures/post-cover.png");
-    await page.getByLabel("封面说明").fill(coverAlt);
+    await page.getByLabel("封面说明（可选）").fill(coverAlt);
     await page.locator("[data-post-inline-upload]").setInputFiles("tests/fixtures/post-inline.png");
     await expect(markdownBody).toHaveValue(/!\[.*\]\(\/media\/uploads\//);
     const body = await markdownBody.inputValue();
@@ -552,11 +564,12 @@ test("administrator manages article images", async ({ page, request }, testInfo)
     await startNewPost(page);
     draftTokens.push(await page.locator('input[name="draftToken"]').inputValue());
     await page.getByLabel("标题").fill(sharedTitle);
+    await openPostAdvancedSettings(page);
     await page.getByLabel("Slug").fill(sharedSlug);
-    await page.getByLabel("摘要").fill("验证共享图片在删除其他文章后继续保留。");
-    await page.getByLabel("分类").selectOption({ label: "开发" });
-    await page.getByLabel("标签").fill("测试, 共享图片");
     await page.getByLabel("发布日期").fill("2026-07-17");
+    await page.getByLabel("摘要（可选）").fill("验证共享图片在删除其他文章后继续保留。");
+    await page.getByLabel("分类").selectOption({ label: "开发" });
+    await page.getByLabel("标签（可选）").fill("测试, 共享图片");
     await page.getByRole("textbox", { name: "Markdown 正文" }).fill(`![共享图片](${inlineUrl})`);
     await page.getByRole("button", { name: "保存文章" }).click();
     const sharedRow = postRowBySlug(page, sharedSlug);
@@ -636,12 +649,13 @@ test("published article shows its configured source link", async ({ page }, test
     await page.goto("/admin/posts/");
     await startNewPost(page);
     await page.getByLabel("标题").fill(`文章来源测试 ${unique}`);
+    await openPostAdvancedSettings(page);
     await page.getByLabel("Slug").fill(slug);
-    await page.getByLabel("摘要").fill("验证后台填写的原文来源会显示在文章页。");
-    await page.getByLabel("分类").selectOption({ label: "开发" });
-    await page.getByLabel("标签").fill("测试, 来源");
     await page.getByLabel("发布日期").fill("2026-07-22");
     await page.getByLabel("规范链接（可选）").fill(sourceUrl);
+    await page.getByLabel("摘要（可选）").fill("验证后台填写的原文来源会显示在文章页。");
+    await page.getByLabel("分类").selectOption({ label: "开发" });
+    await page.getByLabel("标签（可选）").fill("测试, 来源");
     await page.getByRole("textbox", { name: "Markdown 正文" }).fill("文章来源显示测试正文。");
     await page.getByLabel("保存为草稿").uncheck();
     await page.getByRole("button", { name: "保存文章" }).click();
@@ -673,10 +687,8 @@ test("mobile cover picker shows upload feedback and a preview", async ({ page },
 
   try {
     await page.getByLabel("标题").fill("手机图片保存测试");
-    slug = await page.getByLabel("Slug").inputValue();
-    await page.getByLabel("摘要").fill("验证手机选择封面、预览与保存流程。");
-    await page.getByLabel("分类").selectOption({ index: 1 });
-    await page.getByLabel("标签").fill("测试, 手机");
+    const slugPreviewText = (await page.locator("[data-post-slug-preview]").textContent()) ?? "";
+    slug = slugPreviewText.replace(/^\/posts\/|\/$/g, "");
     await page.getByRole("textbox", { name: "Markdown 正文" }).fill("手机图片保存测试正文。");
     const chooserPromise = page.waitForEvent("filechooser");
     await page.locator("[data-post-cover-browse]").click();
@@ -846,4 +858,71 @@ test("profile and about avatar uploaders fit mobile viewport without overflow", 
   await page.getByRole("button", { name: "关于页", exact: true }).click();
   await expect(page.locator('[data-setting-editor][data-setting-key="about"]')).toBeVisible();
   await checkNoOverflow('[data-avatar-upload-trigger="about-avatar"]');
+});
+
+test("simplified post authoring supports plain Chinese Markdown import, auto image replacement, preview, and security page", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-1440", "数据库写入流程只执行一次。");
+  test.setTimeout(120_000);
+  const unique = `${Date.now()}-${testInfo.retry}`;
+  const draftTokens: string[] = [];
+  const mediaUrls: string[] = [];
+  let savedSlug = "";
+
+  try {
+    await loginAsAdministrator(page);
+    await page.goto("/admin/posts/");
+    await startNewPost(page);
+    draftTokens.push(await page.locator('input[name="draftToken"]').inputValue());
+
+    await page.locator("[data-import-post-file]").setInputFiles({
+      name: `中文快速随笔-${unique}.md`,
+      mimeType: "text/markdown",
+      buffer: Buffer.from(
+        `# 无路径随笔 ${unique}\n\n一段没有 frontmatter 的正文。\n\n![本地示例](./assets/post-inline.png)\n`,
+      ),
+    });
+
+    await expect(page.getByLabel("标题")).toHaveValue(`无路径随笔 ${unique}`);
+    const localBanner = page.locator("[data-post-local-images]");
+    await expect(localBanner).toBeVisible();
+    await expect(localBanner).toContainText("post-inline.png");
+
+    await page
+      .locator("[data-post-local-images-upload]")
+      .setInputFiles("tests/fixtures/post-inline.png");
+    await expect(localBanner).toBeHidden();
+
+    const markdownBody = page.getByRole("textbox", { name: "Markdown 正文" });
+    await expect(markdownBody).toHaveValue(/!\[本地示例\]\(\/media\/uploads\/.+\/\)/);
+    const bodyValue = await markdownBody.inputValue();
+    const replacedUrl = bodyValue.match(/\((\/media\/uploads\/[^)]+)\)/)?.[1];
+    if (replacedUrl) mediaUrls.push(replacedUrl);
+
+    await page.locator("[data-post-preview-toggle]").click();
+    await expect(page.locator("[data-post-preview]")).toBeVisible();
+    await expect(page.locator("[data-post-preview] img")).toBeVisible();
+    await page.locator("[data-post-preview-toggle]").click();
+
+    await page.locator("[data-post-insert-inline]").first().click();
+    await expect(markdownBody).toHaveValue(/!\[post inline\]\(\/media\/uploads\/.+\/\)/);
+
+    const slugText = (await page.locator("[data-post-slug-preview]").textContent()) ?? "";
+    savedSlug = slugText.replace(/^\/posts\/|\/$/g, "");
+    await page.getByRole("button", { name: "保存文章" }).click();
+    await expect(postRowBySlug(page, savedSlug)).toContainText(`无路径随笔 ${unique}`);
+
+    await page.goto("/admin/security/");
+    await expect(page.getByRole("heading", { level: 1, name: "账号安全" })).toBeVisible();
+    await expect(page.locator("[data-admin-security]")).toContainText("zhao@zhao233.xyz");
+  } finally {
+    await cleanupArticleImageFixtures(
+      page,
+      savedSlug ? [savedSlug] : [],
+      draftTokens,
+      mediaUrls,
+      testInfo,
+    );
+  }
 });

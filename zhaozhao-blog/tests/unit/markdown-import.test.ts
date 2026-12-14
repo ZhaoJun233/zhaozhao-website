@@ -105,4 +105,19 @@ canonical: https://example.com/imported-aliases
       "不能超过 2 MiB",
     );
   });
+
+  it("imports plain Chinese Markdown without frontmatter and detects Obsidian local images", () => {
+    const now = new Date("2026-12-14T08:00:00.000Z");
+    const preview = buildMarkdownImportPreview(
+      "中文随笔.md",
+      "# 周末散步记录\n\n今天天气不错，顺手拍了几张照片。\n\n![[photos/walk.png]]\n",
+      now,
+    );
+
+    expect(preview.post.slug).toMatch(/^post-20261214-[a-z0-9]{8}$/);
+    expect(preview.post.title).toBe("周末散步记录");
+    expect(preview.post.description).toContain("今天天气不错");
+    expect(preview.post.draft).toBe(true);
+    expect(preview.relativeImages).toEqual(["photos/walk.png"]);
+  });
 });

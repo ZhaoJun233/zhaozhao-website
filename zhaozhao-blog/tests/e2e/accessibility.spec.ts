@@ -212,4 +212,11 @@ test("后台支持深色模式切换且页面内容与文章页没有自动检�
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(postsResults.violations).toEqual([]);
+
+  await page.goto("/admin/security/");
+  await expect(page.getByRole("heading", { level: 1, name: "账号安全" })).toBeVisible();
+  const securityResults = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(securityResults.violations).toEqual([]);
 });
