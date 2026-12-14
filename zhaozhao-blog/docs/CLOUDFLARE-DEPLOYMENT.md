@@ -25,10 +25,13 @@ D1 创建命令会返回真实 `database_id`，KV 创建命令会返回真实命
 npx wrangler secret put ADMIN_PASSWORD
 npx wrangler secret put ADMIN_SESSION_SECRET
 npx wrangler secret put TURNSTILE_SECRET_KEY
+# 可选：开启新留言邮件通知（未配置时自动跳过发信）
+npx wrangler secret put RESEND_API_KEY
 ```
 
 - `ADMIN_PASSWORD` 使用独立强密码；`ADMIN_SESSION_SECRET` 使用足够长的随机值。
 - `TURNSTILE_SECRET_KEY` 用于配合 `wrangler.jsonc` 中的 `PUBLIC_TURNSTILE_SITE_KEY` 在服务端校验留言簿 Turnstile Token；本地开发默认不配置该 Secret，服务端会自动跳过远端校验。
+- `RESEND_API_KEY` 用于新留言入库后通过 Resend API 异步发送待审核邮件通知（默认发往 `zhao@zhao233.xyz`，可通过环境变量 `NOTIFY_EMAIL_FROM` / `NOTIFY_EMAIL_TO` 覆盖）；未配置时自动跳过。
 - 所有 Secret 仅保存在 Cloudflare，严禁提交到 Git。
 
 ## 3. 迁移和部署
@@ -36,6 +39,7 @@ npx wrangler secret put TURNSTILE_SECRET_KEY
 ```powershell
 npm ci
 npm run cf:typegen
+npm run lint
 npm run check
 npm test
 npm run build
@@ -46,7 +50,7 @@ npm run db:migrate:remote
 npm run deploy
 ```
 
-`wrangler deploy --dry-run` 应列出 D1 绑定 `DB` 和 KV 绑定 `MEDIA`。首次远程迁移会按顺序执行 `migrations/` 下全部脚本（当前至 `0011_profile_domain_email.sql`）：
+`wrangler deploy --dry-run` 应列出 D1 绑定 `DB` 和 KV 绑定 `MEDIA`。首次远程迁移会按顺序执行 `migrations/` 下全部脚本（当前至 `0012_rate_limits.sql`）：
 
 - `0001_schema.sql` – `0002_seed.sql`：初始化基础表结构与站点默认种子内容。
 - `0003_remove_environment_copy.sql`：更新页脚与时间线文案。
@@ -54,6 +58,7 @@ npm run deploy
 - `0006_remove_obsolete_giscus_credit.sql` – `0007_profile_email.sql`：清理过时鸣谢项并初始化资料邮箱字段。
 - `0008_now_music_weather.sql` – `0010_music_audio_url.sql`：新增音乐曲库表、移除独立 `/now/` 导航并补充自定义音频字段。
 - `0011_profile_domain_email.sql`：将站点资料对外联系邮箱切换为 `zhao@zhao233.xyz`。
+- `0012_rate_limits.sql`：创建 D1 持久化限流表 `rate_limit_buckets`，供留言接口与后台登录共用。
 
 远程迁移与部署都应在本地验证和变更审查通过后执行。
 
@@ -109,7 +114,13 @@ Worker 运行时的 Node.js 兼容级别由 `wrangler.jsonc` 的 `compatibility_
 
 升级步骤：更新 `compatibility_date` 后执行 `npm run cf:typegen`、`npm test`、`npm run build`，再 `npx wrangler deploy`。升级前请对照 [Compatibility flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/) 中两个日期之间新增的默认 flag，确认没有影响本项目。`tests/unit/authoring.test.ts` 会断言该日期不早于 v2 默认启用的门槛。
 
-在 Cloudflare 项目设置中确认 D1、KV 绑定与上述 Secrets（`ADMIN_PASSWORD`、`ADMIN_SESSION_SECRET`、`TURNSTILE_SECRET_KEY`）已存在。
+在 Cloudflare 项目设置中确认 D1、KV 绑定与上述 Secrets（`ADMIN_PASSWORD`、`ADMIN_SESSION_SECRET`、`TURNSTILE_SECRET_KEY`，以及可选的 `RESEND_API_KEY`）已存在。
+
+### GitHub Actions 工作流说明
+
+- `.github/workflows/ci.yml`：每次 `push (master)` 与 `pull_request` 自动执行 Biome 校验、类型检查、单测/Workers 集成测试、构建、`wrangler deploy --dry-run` 以及 Playwright E2E 与 Axe 无障碍测试。
+- `.github/workflows/deploy.yml`：仅手动触发（`workflow_dispatch`），不与 Cloudflare Workers Builds 自动部署冲突；如需手动经由 GitHub Actions 执行远程迁移与部署，请在 GitHub 仓库 Secrets 配置 `CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID`。
+- `.github/workflows/uptime.yml`：每 30 分钟探测 `https://zhao233.xyz/api/health?deep=1`，连续失败自动创建/更新 `uptime-incident` Issue，恢复后自动关闭。
 
 ## 6. 双域名与路由配置
 

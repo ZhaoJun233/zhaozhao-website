@@ -61,5 +61,11 @@ declare namespace Cloudflare {
     TURNSTILE_SECRET_KEY?: string;
     /** 置 1 时关闭公共页面 HTML 短缓存（本地开发 / e2e 使用）。 */
     HTML_CACHE_DISABLED?: string;
+    /** Resend 发信 API Key（可选，仅生产通过 wrangler secret 配置；未配置时跳过留言邮件通知）。 */
+    RESEND_API_KEY?: string;
+    /** 留言通知发件人（可选，默认 "233昭博客 <zhao@zhao233.xyz>"）。 */
+    NOTIFY_EMAIL_FROM?: string;
+    /** 留言通知收件人，支持逗号分隔多个地址（可选，默认 "zhao@zhao233.xyz"）。 */
+    NOTIFY_EMAIL_TO?: string;
   }
 }
